@@ -80,8 +80,7 @@ const base = existsSync(ENV_PATH)
 const map = parseEnv(base);
 const defaults = [
   ["NEXT_PUBLIC_APP_URL", "http://localhost:3000"],
-  ["SUPABASE_URL", ""],
-  ["SUPABASE_SERVICE_ROLE_KEY", ""],
+  ["DATABASE_URL", ""],
   ["AUTH_SECRET", ""],
   ["APP_PASSWORD_HASH", ""],
   ["SETTINGS_ENCRYPTION_KEY", ""],
@@ -153,13 +152,11 @@ try {
   // Windows tidak selalu mendukung chmod; mode 0600 tetap dicoba saat pembuatan.
 }
 
-const missing = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"].filter(
-  (key) => !map.get(key),
-);
+const missing = ["DATABASE_URL"].filter((key) => !map.get(key));
 
 console.log(`\n${ENV_PATH} siap.`);
 if (missing.length) {
-  console.log(`Masih kosong (isi setelah project Supabase dibuat): ${missing.join(", ")}`);
+  console.log(`Masih kosong (isi setelah layanan Aiven dibuat): ${missing.join(", ")}`);
 }
-console.log("\nJalankan SQL di supabase/migrations (0001→0017) lalu supabase/seed, kemudian:");
+console.log("\nJalankan SQL di db/migrations (0001→0017) lalu db/seed lewat pgAdmin, kemudian:");
 console.log("  npm run dev   → http://localhost:3000\n");

@@ -17,8 +17,8 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const ROOT = process.cwd();
-const MIGRATIONS = path.join(ROOT, "supabase", "migrations");
-const SEEDS = path.join(ROOT, "supabase", "seed");
+const MIGRATIONS = path.join(ROOT, "db", "migrations");
+const SEEDS = path.join(ROOT, "db", "seed");
 // Seed selalu ikut: murah, dan membuktikan seed tetap idempoten.
 
 const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
