@@ -9,8 +9,8 @@ ketat: **satu gerbang, satu pemegang kunci, tidak ada jalur kedua.**
 |---|---|
 | Halaman | Semua rute privat. Hanya `/login` dan aset publik yang bisa diakses tanpa sesi |
 | API | Semua route handler memeriksa sesi, kecuali `/api/auth/login` dan `/api/health/db` |
-| Database | RLS aktif **tanpa policy**; hanya `service_role` yang punya akses |
-| Storage | Bucket privat; file dibaca lewat signed URL berumur pendek |
+| Database | PostgreSQL milik sendiri; satu kredensial di `DATABASE_URL`, hanya dibaca server |
+| Gambar | Cloudinary; URL publik tidak rahasia, unggah lewat server |
 | Media | `media-api` menerima token bersama; proxy memakai URL bertanda tangan |
 | AI | Key disimpan terenkripsi AES-256-GCM; tidak pernah dikirim ke browser |
 
@@ -54,24 +54,26 @@ diblokir.
 `(app)/layout.tsx` memeriksa sesi sekali lagi sebelum merender. Dua lapisan ini melindungi dari
 salah konfigurasi matcher.
 
-## Supabase
+## Database
 
-- Browser tidak pernah memegang key. `SUPABASE_SERVICE_ROLE_KEY` hanya dibaca di server
-  (`src/lib/db.ts`).
-- RLS diaktifkan dan **dipaksa** untuk semua tabel; tidak ada policy. Artinya `anon` dan
-  `authenticated` tidak bisa membaca apa pun, bahkan jika key mereka bocor.
-- Fungsi SQL dicabut dari `public`, `anon`, `authenticated`; hanya `service_role` yang boleh
-  mengeksekusi.
-- `SUPABASE_SERVICE_ROLE_KEY` tidak boleh berawalan `NEXT_PUBLIC_`. Nilainya tidak pernah
-  dikirim ke klien, tidak dicatat di log, dan tidak dimasukkan ke pesan error.
+- `DATABASE_URL` hanya dibaca di server (`src/lib/db.ts`). Tidak berawalan `NEXT_PUBLIC_`, tidak
+  pernah dikirim ke klien, tidak dicatat di log, dan tidak dimasukkan ke pesan error.
+- Kredensial Aiven setara superuser untuk database itu. Perlakukan seperti kunci rumah: siapa
+  pun yang memegangnya bisa membaca seluruh data.
+- Migrasi `0017_lockdown` mengaktifkan RLS tanpa policy sebagai jaring pengaman, mencabut
+  eksekusi fungsi dari `PUBLIC`, dan — bila role `anon`/`authenticated`/`service_role` kebetulan
+  ada — mencabut aksesnya. Di Postgres biasa blok itu menjadi no-op.
+- Sambungan memakai TLS (`?sslmode=require`). Aiven menolak koneksi tanpa TLS.
+- Pool dibatasi `max: 3` dan `prepare: false` agar aman di serverless dan pooler.
 
 ## Upload file
 
-- Browser meminta **signed upload token** dari server, lalu mengunggah langsung ke Storage.
-- Batas bucket 50 MB; nama file dibuat server (UUID), bukan dari nama asli.
-- File dibaca lewat `/api/files/...` yang memeriksa sesi, atau signed URL berumur pendek.
-- Tidak ada bucket publik. Gambar yang tampil di UI berasal dari Cloudinary (URL publik) atau
-  route ber-sesi.
+- Unggahan gambar dilakukan **dari server** ke Cloudinary; API secret tidak pernah ke browser.
+- Batas ukuran diperiksa di route handler sebelum meneruskan; nama file dibuat server (UUID),
+  bukan dari nama asli.
+- Tidak ada bucket publik untuk dokumen pribadi. Gambar yang tampil di UI berasal dari Cloudinary
+  dengan URL acak yang sulit ditebak, atau route ber-sesi.
+- EPUB/PDF milik sendiri tidak masuk database; tempatkan di Cloudinary (raw) atau tautan pribadi.
 
 ## Media API
 
@@ -92,9 +94,9 @@ salah konfigurasi matcher.
 | `AUTH_SECRET` | env | Ganti → semua sesi keluar |
 | `APP_PASSWORD_HASH` | env | `npm run setup -- --rotate-password` |
 | `SETTINGS_ENCRYPTION_KEY` | env | Ganti → key AI harus diisi ulang |
-| `SUPABASE_SERVICE_ROLE_KEY` | env | Dashboard Supabase → API → rotate |
+| `DATABASE_URL` | env | Aiven → Users → reset password `avnadmin`, lalu perbarui env |
 | `MEDIA_API_TOKEN` | env web + media-api | Ganti di kedua tempat |
-| `CRON_SECRET` | env web + `app_settings.cron_secret` | Ganti keduanya |
+| `CRON_SECRET` | env web + penjadwal eksternal | Ganti keduanya |
 | `VAPID_PRIVATE_KEY` | env | Ganti → semua langganan push batal |
 | Key AI | `app_settings.ai_api_key_enc` | Hapus/isi ulang dari Settings |
 
@@ -112,7 +114,7 @@ catatan.
 1. Ganti password dari perangkat lain (`npm run setup -- --rotate-password`) lalu deploy ulang,
    atau ganti `AUTH_SECRET` untuk memaksa semua sesi keluar.
 2. Cabut langganan push yang tidak dikenal di tabel `push_subscriptions`.
-3. Rotasi `SUPABASE_SERVICE_ROLE_KEY` bila dicurigai bocor.
+3. Reset password database di konsol Aiven dan perbarui `DATABASE_URL` bila dicurigai bocor.
 
 Karena sesi berumur 30 hari, mengganti `AUTH_SECRET` adalah cara tercepat mengeluarkan semua
 perangkat.

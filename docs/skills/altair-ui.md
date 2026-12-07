@@ -31,7 +31,7 @@ src/components/dashboard/       widgets (LevelRing, BalanceRadar, Panel, Stat, P
 
 Tiga tempat, semuanya harus konsisten:
 
-1. `supabase/seed/0003_tastes.sql` — baris `tastes` dengan `tokens` jsonb.
+1. `db/seed/0003_tastes.sql` — baris `tastes` dengan `tokens` jsonb.
 2. `src/app/globals.css` — blok `[data-taste="slug"][data-mode="dark"]` dan `[data-mode="light"]`
    yang menetapkan semua token.
 3. `src/lib/taste/presets.ts` — entri untuk kartu pratinjau di `/tastes` dan menu topbar.
@@ -55,7 +55,7 @@ src/app/(app)/<rute>/page.tsx
 ## Data ke UI
 
 - `getDashboard()` mengembalikan `unconfigured | error | ready`; selalu tangani ketiganya.
-- Jangan memanggil Supabase dari komponen client.
+- Jangan memanggil database dari komponen client; data lewat server (`src/lib/db.ts`).
 - Format uang: `formatIdr`; tanggal panjang: `formatDateLong` (zona `Asia/Jakarta`).
 
 ## Tema dan kedipan

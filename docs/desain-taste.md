@@ -61,7 +61,7 @@ hari itu (act / think / do). Keduanya bisa diganti kapan saja dan tidak saling m
 | `wabi` | Wabi-Sabi | Kertas & tinta, Shippori Mincho, hijau lumut, radius 6 px |
 | `cyber` | Cyber Noir | Grid neon, Space Grotesk, cyan + magenta, radius 12 px |
 
-Token lengkap tiap taste ada di `supabase/seed/0003_tastes.sql` (jsonb) dan ringkasannya untuk
+Token lengkap tiap taste ada di `db/seed/0003_tastes.sql` (jsonb) dan ringkasannya untuk
 UI di `src/lib/taste/presets.ts`. Menambah taste = menambah baris di tabel `tastes` + blok CSS
 `[data-taste="slug"][data-mode="..."]` + entri di `presets.ts`.
 

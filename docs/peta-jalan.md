@@ -10,10 +10,10 @@ Status per 2026-12-07: **Fase 0 selesai**, Fase 1 sedang berjalan.
 ## Fase 0 — Fondasi dan dokumen
 
 **Tujuan:** repo, scaffold, skema database, dokumen, skrip, gerbang password. Bisa diverifikasi
-tanpa Supabase.
+tanpa database sungguhan.
 
 - [x] Scaffold Next.js 16 + TypeScript + Tailwind 4
-- [x] Struktur folder: `src/`, `supabase/`, `media-api/`, `docs/`, `scripts/`, `desktop/`, `mobile/`
+- [x] Struktur folder: `src/`, `db/`, `media-api/`, `docs/`, `scripts/`, `desktop/`, `mobile/`
 - [x] Migrasi `0001`–`0017` + seed `0001`–`0007`
 - [x] `npm run check:sql` menjalankan seluruh SQL di PGlite (73 tabel, semua fungsi terpanggil)
 - [x] Gerbang password: scrypt + JWT + `proxy.ts` + rate limit
@@ -25,8 +25,8 @@ tanpa Supabase.
 **Kriteria selesai:** halaman `/login` tampil, dashboard menampilkan checklist setup, semua
 perintah verifikasi lulus. ✔
 
-**Yang kamu kerjakan di akhir fase:** membuat project Supabase lalu menjalankan SQL. Fase 1
-tidak menunggu itu — login memakai env dan tema memakai cookie.
+**Yang kamu kerjakan di akhir fase:** membuat layanan PostgreSQL di Aiven lalu menjalankan SQL
+lewat pgAdmin. Fase 1 tidak menunggu itu — login memakai env dan tema memakai cookie.
 
 ---
 
@@ -47,7 +47,7 @@ tidak menunggu itu — login memakai env dan tema memakai cookie.
 - [ ] Widget dashboard yang bisa diatur urutannya
 
 **Kriteria selesai:** login salah/benar berperilaku benar; tema dan mode bertahan setelah reload
-tanpa kedip; dashboard menampilkan data nyata dari Supabase; tidak ada horizontal scroll di
+tanpa kedip; dashboard menampilkan data nyata dari PostgreSQL; tidak ada horizontal scroll di
 375 px.
 
 ---
@@ -147,7 +147,7 @@ Ia tidak berjalan di Vercel; didokumentasikan sebagai companion opsional untuk F
 - Service worker manual: app shell, network-first halaman, cache aset, offline fallback
 - Install prompt, shortcut Today/Capture/Jarvis
 - Web Push (VAPID) + langganan per perangkat
-- `reminders` + `pg_cron` + `pg_net` → `/api/cron/dispatch` (per menit)
+- `reminders` + penjadwal eksternal (cron-job.org) → `/api/cron/dispatch` (per menit)
 - Notifikasi in-app + pusat notifikasi
 - Antrean offline untuk centang habit (IndexedDB → sync)
 - `/api/export` JSON + CSV
@@ -192,5 +192,5 @@ menampilkan habit hari ini dan bisa dicentang.
 - Pelacakan bank otomatis
 - Wake word selalu aktif
 - Kolaborasi realtime
-- Menyimpan film berhak cipta di Storage
+- Menyimpan film berhak cipta di database atau penyimpanan objek
 - Rainmeter skin

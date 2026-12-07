@@ -34,11 +34,11 @@ npm run setup            # membuat .env.local + hash password (interaktif)
 npm run dev              # http://localhost:3000
 ```
 
-Sebelum aplikasi bisa menyimpan data, siapkan Supabase dan jalankan SQL-nya:
+Sebelum aplikasi bisa menyimpan data, siapkan PostgreSQL dan jalankan SQL-nya:
 
-1. Buat project Supabase (region **Southeast Asia — Singapore**).
-2. Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di `.env.local`.
-3. Buka **SQL Editor**, jalankan `supabase/migrations/0001…0017` berurutan, lalu semua file `supabase/seed/`.
+1. Buat layanan **PostgreSQL Free** di [Aiven](https://console.aiven.io) (region **Singapore**).
+2. Salin **Service URI** (sudah memuat `?sslmode=require`) ke `DATABASE_URL` di `.env.local`.
+3. Lewat **pgAdmin**, jalankan `db/migrations/0001…0017` berurutan, lalu semua file `db/seed/`.
 4. Buka `/api/health/db` — semua pemeriksaan harus `true`.
 
 Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](docs/panduan-dev.md).
@@ -65,7 +65,7 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 
 ```
 src/            Next.js: halaman, API, komponen, library
-supabase/       Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin/SQL Editor)
+db/             Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin)
 media-api/      Service Express + Consumet untuk sumber media (deploy Render)
 desktop/        Companion Tauri 2 (fase 8)
 mobile/         Wrapper Capacitor Android (fase 8)
@@ -81,9 +81,9 @@ Alasan pemetaan folder (termasuk mengapa `frontend/` dan `backend/` tidak dipisa
 
 ## Tech stack
 
-Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · Supabase (Postgres,
-Storage, `pg_cron`, `pg_net`) · Vercel (hosting) · Cloudinary (gambar) · Render (media API) ·
-TiPTap, hls.js, epub.js (fase 3–4) · Tauri 2 + Capacitor (fase 8).
+Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · PostgreSQL milik sendiri
+(Aiven, `pg_cron`) + driver `postgres` · Vercel (hosting) · Cloudinary (gambar) · Render (media
+API) · TiPTap, hls.js, epub.js (fase 3–4) · Tauri 2 + Capacitor (fase 8).
 
 ---
 

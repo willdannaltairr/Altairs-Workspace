@@ -12,9 +12,9 @@
 
 | Data | Tempat | Akses |
 |---|---|---|
-| Profil, habit, task, goal, jurnal, catatan, keuangan, media (metadata), XP | Supabase Postgres (Singapore) | Server saja, lewat service role |
+| Profil, habit, task, goal, jurnal, catatan, keuangan, media (metadata), XP | PostgreSQL milik sendiri (Aiven Free, Singapore) | Server saja, lewat `DATABASE_URL` |
 | Gambar catatan, screenshot showcase, tekstur taste | Cloudinary | URL publik (tidak rahasia), unggah lewat server |
-| EPUB/PDF milik sendiri | Supabase Storage (bucket privat) | Signed URL berumur pendek |
+| EPUB/PDF milik sendiri | Cloudinary (raw) atau tautan pribadi | URL sulit ditebak / route ber-sesi |
 | Password | Hash scrypt di env | Tidak pernah disimpan mentah |
 | Key AI | `app_settings.ai_api_key_enc` (AES-256-GCM) | Server saja |
 | Langganan push | Tabel `push_subscriptions` | Endpoint + kunci publik perangkat |
@@ -24,7 +24,7 @@
 ## Yang TIDAK disimpan
 
 - Film, anime, dan musik: hanya referensi (id provider, URL putar sementara). Tidak ada file
-  media berhak cipta di Storage.
+  media berhak cipta di database.
 - Riwayat pencarian media: hanya item yang kamu simpan ke library.
 - Isi percakapan AI: disimpan di `ai_conversations`/`ai_messages` agar bisa dilanjutkan; bisa
   dihapus per percakapan.
@@ -44,10 +44,11 @@
 
 Kebijakan pemangkasan dijalankan oleh `pg_cron` di fase 7, bukan oleh Vercel Cron.
 
-## Kapasitas (Supabase Free)
+## Kapasitas (Aiven Free)
 
-Angka resmi: database **500 MB** per proyek, disk **2 GB**, Storage **1 GB**, egress
-**5 GB/bulan**. Proyek baru sudah memakai ±40–60 MB untuk extension dan schema.
+Angka resmi: **1 GB storage**, 1 GB RAM, 1 CPU, satu node, **backup otomatis termasuk**, tanpa
+batas waktu. Layanan dimatikan otomatis setelah lama tanpa aktivitas; data tetap ada dan bisa
+dibangunkan dari konsol.
 
 Perkiraan pemakaian aplikasi ini:
 
@@ -65,11 +66,10 @@ Kesimpulan: cukup untuk bertahun-tahun, asalkan file besar tidak masuk database.
 
 Yang harus dijaga:
 
-- **Backup**: Free tidak punya backup otomatis. Ekspor JSON/CSV berkala (fase 7) atau
-  `pg_dump` lewat pgAdmin.
-- **Pause**: proyek Free dengan aktivitas sangat rendah bisa di-pause setelah ±7 hari. Pemakaian
-  harian mencegahnya.
-- **Disk 2 GB**: read-only pada 95%. Tidak akan tercapai bila file tidak disimpan di DB.
+- **Backup**: Aiven Free sudah menyertakan backup otomatis. Ekspor JSON/CSV berkala (fase 7)
+  atau `pg_dump` lewat pgAdmin tetap disarankan sebagai lapisan kedua.
+- **Idle**: layanan dimatikan setelah lama tanpa aktivitas. Pemakaian harian mencegahnya.
+- **Storage 1 GB**: cukup untuk data teks puluhan tahun selama file tidak masuk database.
 - **Import massal**: lakukan per batch, karena WAL bisa tumbuh cepat pada satu transaksi besar.
 
 ## Ekspor dan penghapusan
@@ -77,15 +77,15 @@ Yang harus dijaga:
 - `/api/export` (fase 7): JSON semua tabel + CSV transaksi, diunduh sebagai satu arsip.
 - Menghapus catatan menghapus versi dan tautannya (`on delete cascade`).
 - Menghapus proyek tidak menghapus goal; tautannya menjadi `null`.
-- Menghapus akun = menghapus project Supabase. Tidak ada tombol "hapus akun" karena tidak ada
-  akun; seluruh data ada di satu project yang kamu kendalikan.
+- Menghapus akun = menghapus layanan database di Aiven. Tidak ada tombol "hapus akun" karena
+  tidak ada akun; seluruh data ada di satu layanan yang kamu kendalikan.
 
 ## Pihak ketiga
 
 | Layanan | Peran | Data yang terlihat |
 |---|---|---|
 | Vercel | Hosting | Request, log fungsi (tanpa body) |
-| Supabase | Database & storage | Seluruh data terstruktur |
+| Aiven | Database PostgreSQL | Seluruh data terstruktur |
 | Cloudinary | Gambar | File gambar + metadata |
 | Render | media-api | Permintaan pencarian/putar media |
 | Google Fonts | Font | IP saat memuat font (bisa diganti self-host bila diinginkan) |

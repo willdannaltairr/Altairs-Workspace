@@ -7,17 +7,18 @@
 │  Browser / PWA (HP, laptop)                                          │
 │  Next.js App Router — Server Components + route handler + actions    │
 └───────────────┬───────────────────────────────┬──────────────────────┘
-                │ server-only (service role)     │ fetch server-side
+                │ DATABASE_URL (server-only)     │ fetch server-side
                 ▼                               ▼
 ┌──────────────────────────────┐   ┌───────────────────────────────────┐
-│  Supabase                    │   │  media-api (Express + Consumet)   │
-│  Postgres + Storage          │   │  Render free web service          │
-│  pg_cron + pg_net            │   │  cache + token + proxy m3u8/gambar│
+│  PostgreSQL milik sendiri    │   │  media-api (Express + Consumet)   │
+│  Aiven Free (Singapore)      │   │  Render free web service          │
+│  pg_cron untuk tugas DB      │   │  cache + token + proxy m3u8/gambar│
 └───────────────┬──────────────┘   └───────────────────────────────────┘
-                │ pg_net HTTP POST (per menit)
+                │ pg_cron → SQL lokal (snapshot harian)
                 ▼
 ┌──────────────────────────────┐
-│  /api/cron/dispatch          │  → Web Push (VAPID)
+│  Penjadwal eksternal         │  → POST /api/cron/dispatch
+│  (cron-job.org, tiap menit)  │  → Web Push (VAPID)
 └──────────────────────────────┘
 ```
 
@@ -37,32 +38,35 @@ keuntungan. Karena itu:
 - **backend terpisah** hanya `media-api`, karena scraper butuh proses Node panjang, cache di
   memori, dan tidak cocok dengan batas waktu serverless.
 
-### Supabase dengan akses service role saja
+### PostgreSQL murni, tanpa SDK vendor
 
-Browser **tidak pernah** memegang key Supabase. Semua akses lewat server Next.js yang memakai
-`service_role`. Ini menghilangkan seluruh kelas bug "RLS policy bocor" dan membuat satu-satunya
-gerbang keamanan adalah sesi aplikasi. Konsekuensinya: tidak ada realtime langsung dari browser;
-untuk satu pengguna, polling/refresh server sudah cukup.
+Aplikasi memakai **PostgreSQL biasa** lewat driver `postgres` (satu `DATABASE_URL`). Tidak ada
+SDK database, tidak ada REST API milik vendor, tidak ada ORM. Konsekuensinya disengaja:
 
-RLS tetap **aktif tanpa policy** sebagai jaring pengaman: kalau suatu hari key `anon` bocor,
-tidak ada baris yang bisa dibaca.
+- Seluruh skema adalah SQL di `db/migrations/` — bisa dibaca, dijalankan lewat pgAdmin, dan
+  dipindah ke host mana pun (Aiven, Neon, Railway, Postgres lokal) tanpa mengubah kode.
+- Tidak ada fitur vendor yang perlu diemulasi: tidak ada RLS yang harus dipelihara, tidak ada
+  `rpc()`, tidak ada Storage. Yang dipakai hanya fitur standar PostgreSQL (`jsonb`, enum,
+  PL/pgSQL, `pg_cron`).
+- Satu-satunya gerbang keamanan adalah sesi aplikasi. Database hanya menerima sambungan dari
+  server dengan kredensial di `DATABASE_URL`.
 
-### Sesi sendiri, bukan Supabase Auth
+### Sesi sendiri
 
 Tidak ada pendaftaran, tidak ada user kedua, tidak ada reset lewat email. Password tunggal
-di-hash dengan scrypt; sesi adalah JWT HS256 (30 hari) di cookie HttpOnly. Lebih sedikit
-permukaan serangan daripada membawa seluruh Supabase Auth untuk satu akun.
+di-hash dengan scrypt; sesi adalah JWT HS256 (30 hari) di cookie HttpOnly. Tidak ada lapisan
+autentikasi pihak ketiga yang perlu dikonfigurasi.
 
-### Penjadwalan di database, bukan Vercel Cron
+### Penjadwalan: `pg_cron` untuk SQL, penjadwal eksternal untuk HTTP
 
-Vercel Hobby hanya mengizinkan cron **sekali sehari** dengan presisi ±59 menit. Reminder
-"minum air jam 15:00" tidak mungkin. Karena itu:
+`pg_cron` tersedia di Aiven, tetapi `pg_net` (pemanggil HTTP dari dalam database) **tidak**.
+Karena itu dibagi:
 
-- `pg_cron` menjalankan fungsi tiap menit di Supabase.
-- Fungsi memanggil `net.http_post` (`pg_net`) ke `/api/cron/dispatch` dengan `CRON_SECRET`.
-- Route itu mengirim Web Push untuk reminder yang sudah jatuh tempo.
+- `pg_cron` menjalankan tugas yang murni SQL di dalam database (mis. `refresh_daily_snapshot`).
+- Pengiriman Web Push membutuhkan HTTP, jadi dipicu penjadwal eksternal gratis
+  (cron-job.org) yang memanggil `POST /api/cron/dispatch` dengan `CRON_SECRET`.
 
-Vercel Cron tetap tersedia untuk tugas harian (mis. snapshot harian) jika diperlukan.
+Vercel Cron tetap bisa dipakai untuk tugas harian, tetapi presisi Hobby hanya ±59 menit.
 
 ### Media: adapter, bukan integrasi langsung
 
@@ -79,12 +83,12 @@ GET  /proxy?url=&token=        → stream/gambar yang di-proksi
 
 Mengganti penyedia = mengganti implementasi di `media-api`, bukan UI.
 
-### Gambar di Cloudinary, berkas di Storage, film tidak disimpan
+### Gambar di Cloudinary, file besar tidak di database
 
-Supabase Free: database 500 MB, Storage 1 GB. Karena itu:
+Aiven Free memberi **1 GB** untuk seluruh database. Karena itu:
 
 - gambar catatan, screenshot showcase, tekstur taste → **Cloudinary**
-- EPUB/PDF milik sendiri → **Storage** (dengan signed URL)
+- EPUB/PDF milik sendiri → Cloudinary (raw upload) atau tautan eksternal
 - film, anime, musik → **tidak disimpan**, hanya referensi putar dari media-api/embed
 
 ---
@@ -105,7 +109,7 @@ Setiap request: proxy.ts memverifikasi JWT; halaman (app)/layout memeriksa ulang
 ```
 GET / (server component)
   → getDashboard()
-      → Supabase RPC dashboard_summary(p_date)
+      → select dashboard_summary($1) lewat driver postgres
           ├─ v_level_progress
           ├─ balance_scores(date)   (harmonic mean 7 domain)
           ├─ quote_of_day(date)     (deterministik, murni baca)
@@ -113,7 +117,7 @@ GET / (server component)
       → render widget
 ```
 
-Satu RPC, satu round trip. Semua agregasi di Postgres agar tidak ada N+1 dari server.
+Satu query, satu round trip. Semua agregasi di Postgres agar tidak ada N+1 dari server.
 
 ### XP dan level
 
@@ -173,7 +177,7 @@ src/
 │  └─ auth/                    form login
 ├─ lib/
 │  ├─ auth/                    password (scrypt), session (jose)
-│  ├─ db.ts                    klien Supabase server-only, tanggal lokal, dashboard
+│  ├─ db.ts                    klien Postgres server-only, tanggal lokal, dashboard
 │  ├─ taste/presets.ts         ringkasan lima taste untuk UI
 │  └─ login-quote.ts           kutipan gerbang login
 └─ proxy.ts                    proteksi seluruh rute (konvensi Next 16)
@@ -210,10 +214,11 @@ Catatan penting:
 
 | Batas | Konsekuensi |
 |---|---|
-| Supabase Free 500 MB | Cukup untuk data teks bertahun-tahun; file besar di Storage/Cloudinary |
-| Supabase Free pause ~7 hari | Dipakai harian aman; export JSON berkala |
-| Vercel Hobby cron 1×/hari | Penjadwalan presisi memakai `pg_cron` |
-| Serverless 4,5 MB body | Unggah langsung ke Storage via signed URL |
+| Aiven Free 1 GB | Cukup untuk data teks puluhan tahun (perkiraan ±20 MB/tahun); file besar di Cloudinary |
+| Aiven Free mati saat idle | Dibangunkan dari konsol; pemakaian harian mencegahnya |
+| Tidak ada `pg_net` | Push notification lewat penjadwal eksternal, bukan dari database |
+| Vercel Hobby cron 1×/hari | Penjadwalan presisi memakai cron-job.org |
+| Serverless 4,5 MB body | Unggah langsung ke Cloudinary via signed upload |
 | Browser tidak bisa hotkey global | `Alt+Space` global menunggu companion Tauri |
 | PWA tidak punya widget | Widget Android lewat Capacitor + Glance; iOS menunggu macOS |
 
@@ -224,8 +229,9 @@ Catatan penting:
 | Teknologi | Alasan |
 |---|---|
 | Firebase/Firestore | NoSQL menyulitkan relasi goal–habit–task–catatan |
+| Supabase | Mengunci ke REST SDK, Storage, dan RLS vendor; kamu ingin database yang dirawat sendiri |
 | Prisma/Drizzle | SQL + tipe manual lebih transparan untuk database yang dikelola lewat pgAdmin |
-| Supabase Auth | Terlalu banyak untuk satu akun tanpa pendaftaran |
+| ORM apa pun | Skema sudah menjadi sumber kebenaran; ORM menambah lapisan yang harus disinkronkan |
 | Serwist/next-pwa | Risiko tidak kompatibel dengan Turbopack Next 16; service worker ditulis manual di fase 7 |
 | Rainmeter | Diganti notch in-app + widget Tauri |
 | Monorepo Turborepo | Berat untuk satu aplikasi |

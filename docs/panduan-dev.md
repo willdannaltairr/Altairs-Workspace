@@ -9,7 +9,7 @@
 | Git | any | repo dibuat per project, bukan di folder home |
 | pgAdmin | any | untuk mengelola database sendiri |
 
-Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, Supabase CLI. Rust baru diperlukan di
+Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, Aiven CLI. Rust baru diperlukan di
 Fase 8 (Tauri).
 
 ---
@@ -44,35 +44,40 @@ npm run setup -- --rotate-password "password-baru"
 
 ---
 
-## Supabase
+## PostgreSQL (Aiven)
 
-### Membuat project
+Aplikasi memakai PostgreSQL biasa lewat driver `postgres`. Tidak ada SDK vendor, tidak ada
+langkah tambahan selain menyediakan database dan menjalankan SQL.
 
-1. [supabase.com/dashboard](https://supabase.com/dashboard) → New project.
-2. Region: **Southeast Asia (Singapore)** — paling dekat ke Indonesia.
-3. Simpan **database password** (dipakai pgAdmin, bukan aplikasi).
-4. Project Settings → API: salin **Project URL** dan **service_role key** ke `.env.local`.
+### Membuat layanan
 
-Jangan pernah memakai `anon` key di aplikasi ini; semua akses lewat server dengan
-`service_role`.
+1. [console.aiven.io](https://console.aiven.io) → Create service → **PostgreSQL** → plan **Free**.
+2. Region: **Singapore** — paling dekat ke Indonesia.
+3. Setelah layanan siap, buka **Overview → Connection information**:
+   - **Service URI** — tempel utuh ke `DATABASE_URL`. Sudah memuat `?sslmode=require`.
+   - **Host / port / user / password** — dipakai pgAdmin, bukan aplikasi.
+4. Layanan Free **mati otomatis setelah lama tidak aktif**. Bangunkan dari konsol; data tetap ada.
+
+Pastikan `DATABASE_URL` memuat `sslmode=require`. Aiven menolak koneksi tanpa TLS.
 
 ### Menjalankan migrasi
 
-Pilih salah satu jalur.
+**pgAdmin (cara yang kamu sukai)**
 
-**A. SQL Editor (paling cepat)**
+1. Buat connection baru: host dari Connection information, port `25060` (atau yang tertera),
+   database `defaultdb`, user `avnadmin`, password dari konsol, SSL **Require**.
+2. Buka Query Tool, jalankan `db/migrations/0001_foundation.sql`, lalu `0002` … `0017` berurutan.
+3. Lanjutkan semua file di `db/seed/` (0001 → 0007).
 
-1. Buka SQL Editor.
-2. Tempel isi `supabase/migrations/0001_foundation.sql`, klik Run.
-3. Ulangi untuk `0002` … `0017`, berurutan.
-4. Lanjutkan semua file di `supabase/seed/` (0001 → 0007).
+**psql (alternatif)**
 
-**B. pgAdmin (cara yang kamu sukai)**
+```bash
+for f in db/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+for f in db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+```
 
-1. Buat connection baru: host dari **Connect → Session pooler** (bukan host `db.<ref>.supabase.co`
-   yang IPv6-only), port `5432` atau `6543`, database `postgres`, user `postgres.<ref>`,
-   password database, SSL **Require**.
-2. Buka Query Tool, jalankan file migrasi satu per satu dengan urutan yang sama.
+Migrasi tidak memakai perintah khusus Supabase. Satu-satunya blok yang sadar vendor adalah
+`0017_lockdown`, dan itu menjadi no-op di Postgres biasa.
 
 ### Urutan dan isi migrasi
 
@@ -94,7 +99,7 @@ Pilih salah satu jalur.
 | `0014_notifications` | `push_subscriptions`, `reminders`, `notifications`, `activity_log` |
 | `0015_views` | View level, arus kas, kategori, lanjutkan media |
 | `0016_functions` | `award_xp`, `toggle_habit`, `habit_streak`, `balance_scores`, `quote_of_day`, `search_notes`, `refresh_daily_snapshot`, `claim_reward`, `dashboard_summary` |
-| `0017_rls` | RLS tanpa policy, grant service role, bucket Storage |
+| `0017_lockdown` | RLS aktif tanpa force, cabut eksekusi fungsi dari PUBLIC (vendor-safe) |
 
 > Catatan: tabel batas bernama `life_constraints` karena `constraints` adalah kata kunci SQL.
 
@@ -130,8 +135,8 @@ npm run check:sql
 ```
 
 Perintah ini menjalankan seluruh migrasi dan seed di Postgres in-memory (PGlite), lalu memanggil
-fungsi inti. Cocok untuk memastikan tidak ada salah ketik sebelum menyentuh Supabase. Tidak
-menyentuh database mana pun.
+fungsi inti. Cocok untuk memastikan tidak ada salah ketik sebelum menyentuh database
+sungguhan. Tidak menyentuh database mana pun.
 
 ---
 
@@ -170,14 +175,14 @@ npm run build
 3. Framework terdeteksi otomatis: Next.js. Root directory: akar repo.
 4. Isi Environment Variables (Production dan Preview):
    - `NEXT_PUBLIC_APP_URL` = `https://<project>.vercel.app`
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `DATABASE_URL` (Service URI Aiven, wajib `?sslmode=require`)
    - `AUTH_SECRET`, `APP_PASSWORD_HASH`, `SETTINGS_ENCRYPTION_KEY`
    - `CRON_SECRET`, `MEDIA_API_TOKEN`, `MEDIA_API_URL`
    - `CLOUDINARY_*`, `VAPID_*` (saat fiturnya dipakai)
 5. Deploy. Buka domain, login dengan password yang dibuat lewat `npm run setup`.
 6. Setelah domain final, perbarui `NEXT_PUBLIC_APP_URL` agar tautan absolut benar.
 
-**Jangan** memasang `SUPABASE_SERVICE_ROLE_KEY` sebagai variabel `NEXT_PUBLIC_*`.
+**Jangan** memasang `DATABASE_URL` sebagai variabel `NEXT_PUBLIC_*`.
 
 ---
 
@@ -228,11 +233,13 @@ Salin pasangan kunci ke Environment Variables. `VAPID_SUBJECT` diisi `mailto:` a
 |---|---|---|
 | Login 503 "Server belum dikonfigurasi" | `AUTH_SECRET` atau `APP_PASSWORD_HASH` kosong | `npm run setup` |
 | Login selalu "Password salah" | Hash rusak karena `$` di-expand `.env`, atau format lama | `npm run setup -- --rotate-password` (format baru memakai `:`) |
-| Dashboard "Env Supabase belum diisi" | `SUPABASE_URL`/`SERVICE_ROLE_KEY` kosong | Isi `.env.local`, restart dev |
+| Dashboard "Database belum tersambung" | `DATABASE_URL` kosong atau salah | Isi `.env.local`, restart dev |
+| Gagal koneksi `no pg_hba.conf entry` / `SSL required` | URL tanpa `?sslmode=require` | Tambahkan parameter itu |
+| Gagal koneksi `too many connections` | Pool terlalu besar untuk paket Free | Biarkan `max: 3` di `src/lib/db.ts` |
 | `/api/health/db` sebagian false | Migrasi belum lengkap | Jalankan ulang migrasi yang tertinggal |
 | Build gagal `LayoutProps` | Memakai tipe global Next 16 di TypeScript versi lain | Gunakan `{ children }: { children: React.ReactNode }` |
 | Font taste tidak muncul | Font dimuat saat taste dipilih | Tunggu satu detik; cek tab Network |
-| Supabase project tertidur | Free plan, ±7 hari aktivitas rendah | Buka dashboard untuk membangunkan |
+| Layanan Aiven tertidur | Free plan, lama tanpa aktivitas | Bangunkan dari konsol Aiven |
 | Media 502 | Penyedia memblokir IP atau mati | Ganti provider di `media-api/src/providers.ts` |
 
 ---

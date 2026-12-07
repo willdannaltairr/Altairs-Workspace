@@ -24,8 +24,8 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 
 1. **Satu fase per putaran.** Baca `docs/peta-jalan.md`, catat langkah sebagai todo, kerjakan satu
    per satu, verifikasi, lalu laporkan. Jangan menyelesaikan beberapa fase sekaligus.
-2. **Jangan memprovisikan database pengguna.** Kamu menulis SQL di `supabase/migrations/` dan
-   `supabase/seed/`; pengguna menjalankannya sendiri lewat pgAdmin atau SQL Editor Supabase.
+2. **Jangan memprovisikan database pengguna.** Kamu menulis SQL di `db/migrations/` dan
+   `db/seed/`; pengguna menjalankannya sendiri lewat pgAdmin.
 3. **Jangan meminta atau menyimpan rahasia di chat.** Rahasia masuk `.env.local` lewat
    `npm run setup` atau Environment Variables Vercel.
 4. **Verifikasi sebelum melapor.** `npm run lint`, `npm run typecheck`, `npm run build`,
@@ -35,7 +35,8 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 
 ## Batas arsitektur
 
-- Browser **tidak pernah** memegang key Supabase. Semua akses lewat server (`src/lib/db.ts`).
+- Tidak ada SDK database di klien. Semua akses lewat server (`src/lib/db.ts`) memakai
+  `DATABASE_URL` yang hanya ada di environment server.
 - RLS aktif tanpa policy. Jangan menambah policy tanpa mengubah dokumen arsitektur.
 - Next.js 16 memakai `src/proxy.ts`, bukan `middleware.ts`.
 - Scraper media hanya di `media-api/`; jangan menambahkan `@consumet/extensions` ke app web.
@@ -54,7 +55,7 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 ## Yang tidak boleh dilakukan
 
 - Menambah halaman publik, pendaftaran, atau peran.
-- Menyimpan film/berkas berhak cipta di Storage.
+- Menyimpan film/berkas berhak cipta di database atau penyimpanan objek.
 - Menghapus atau menulis ulang migrasi yang sudah dijalankan pengguna — buat migrasi baru.
 - Mengganti taste menjadi struktur data berbeda; taste hanya mengubah tampilan.
 

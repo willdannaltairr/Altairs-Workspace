@@ -1,19 +1,21 @@
 # Skill: database Altair
 
-Bacaan wajib sebelum menyentuh `supabase/`.
+Bacaan wajib sebelum menyentuh `db/`.
 
 ## Aturan dasar
 
-1. **SQL murni, bukan ORM.** Migrasi adalah file `.sql` bernomor di `supabase/migrations/`.
+1. **SQL murni, bukan ORM.** Migrasi adalah file `.sql` bernomor di `db/migrations/`.
    Tidak ada Drizzle/Prisma. Tipe TypeScript ditulis manual di `src/lib/db.ts`.
 2. **Jangan pernah memprovisikan database pengguna.** Kamu menyiapkan SQL; pengguna menjalankannya
-   di SQL Editor Supabase atau pgAdmin. Jangan meminta connection string untuk menulis langsung.
-3. **Semua akses lewat `service_role`.** Browser tidak memegang key Supabase. RLS aktif tanpa
-   policy — jangan menambah policy kecuali arsitekturnya berubah.
+   sendiri di pgAdmin. Jangan meminta connection string untuk menulis langsung.
+3. **Satu jalur akses: server.** Browser tidak pernah menyentuh database. `DATABASE_URL` hanya
+   dibaca `src/lib/db.ts` di server. Tidak ada SDK database di komponen klien.
 4. **Uji sebelum menyerahkan.** `npm run check:sql` menjalankan semua migrasi + seed di PGlite
    (Postgres WASM). Wajib hijau.
 5. **Idempoten.** Setiap migrasi dicatat di `schema_migrations`; seed memakai
    `on conflict do nothing`. Menjalankan ulang tidak boleh merusak data.
+6. **Portabel.** Jangan memakai fitur yang hanya ada di satu penyedia. `pg_cron` boleh (ada di
+   Aiven); `pg_net` dan Storage tidak boleh diasumsikan ada.
 
 ## Konvensi skema
 
@@ -62,13 +64,17 @@ Bacaan wajib sebelum menyentuh `supabase/`.
 | Index pada `timestamptz::date` | Tidak IMMUTABLE di Postgres; index kolom aslinya, query pakai rentang |
 | Enum di operator jsonb (`->> domain_t`) | Cast ke `::text` |
 | `jsonb_object_agg(domain_t, …)` | Cast key ke `::text` |
-| Role `anon`/`service_role` | Hanya ada di Supabase; migrasi 0017 memeriksa keberadaannya agar bisa diuji lokal |
+| `force row level security` | Mengunci pemilik tabel juga — bisa memblokir SQL Editor/pgAdmin. Cukup `enable`. |
+| Role `anon`/`service_role` | Tidak ada di Postgres biasa; migrasi 0017 memeriksa keberadaannya agar no-op |
+| `pg_net` | Tidak tersedia di Aiven; jangan merancang fitur yang bergantung padanya |
+| `prepare: true` lewat pooler | Prepared statement tidak bertahan di mode transaction; pakai `prepare: false` |
 | Numeric overflow | `balance_score numeric(4,2)` tidak cukup untuk 100.00; pakai `(5,2)` |
 
 ## Performa
 
-- Dashboard memakai satu RPC; jangan pecah menjadi banyak query dari server.
+- Dashboard memakai satu query; jangan pecah menjadi banyak query dari server.
 - Index untuk: `habits(active, domain)`, `habit_logs(date)`, `tasks(due_date,status)`,
   `transactions(date)`, `notes` GIN search + trigram judul.
 - Jangan menambah index untuk kolom yang tidak pernah difilter.
-- Supabase Free 500 MB: jangan menyimpan file di database; jangan menyimpan log selamanya.
+- Aiven Free 1 GB: jangan menyimpan file di database; jangan menyimpan log selamanya.
+- Pool sambungan kecil (`max: 3`) karena serverless dan paket gratis membatasi sambungan.
