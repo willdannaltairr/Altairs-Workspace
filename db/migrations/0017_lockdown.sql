@@ -1,11 +1,21 @@
 -- ============================================================================
--- 0017_rls.sql
--- Keamanan: RLS aktif tanpa policy, akses hanya lewat service role di server.
--- Browser tidak pernah memegang key Supabase.
+-- 0017_lockdown.sql
+-- Keamanan: jaring pengaman terakhir, tanpa mengunci pemilik database.
 --
--- Catatan: role anon/authenticated/service_role disediakan Supabase. Blok di
--- bawah memeriksa keberadaan role agar migrasi tetap bisa dijalankan di
--- Postgres biasa (mis. saat diuji lokal) tanpa error.
+-- Yang dilakukan:
+--   1. RLS diaktifkan (TANPA force) pada semua tabel public. Di Postgres biasa
+--      ini nyaris tidak berdampak karena pemilik tabel melewati RLS; tujuannya
+--      agar kebiasaan "tabel publik tanpa proteksi" tidak terbawa.
+--   2. Eksekusi fungsi dicabut dari PUBLIC, lalu diberikan kembali ke pemilik
+--      skema — sehingga aplikasi tetap bisa memanggil fungsi, sedangkan role
+--      umum tidak.
+--   3. Bila role anon/authenticated/service_role kebetulan ada (mis. database
+--      hasil migrasi dari Supabase), aksesnya dicabut. Di Postgres biasa blok
+--      ini menjadi no-op.
+--
+-- Catatan penting: JANGAN memakai `force row level security`. FORCE membuat
+-- pemilik tabel ikut tunduk pada RLS, yang bisa mengunci pgAdmin saat kamu
+-- mengelola data sendiri — persis kebalikan dari tujuan aplikasi ini.
 -- ============================================================================
 
 do $$
@@ -18,9 +28,6 @@ begin
   for r in select tablename from pg_tables where schemaname = 'public'
   loop
     execute format('alter table public.%I enable row level security', r.tablename);
-    -- Sengaja TANPA force: FORCE membuat pemilik tabel ikut tunduk pada RLS,
-    -- yang bisa mengunci SQL Editor/pgAdmin saat kamu mengelola data sendiri.
-    -- Keamanan sudah dijaga oleh revoke grant di bawah.
 
     if has_anon then
       execute format('revoke all on table public.%I from anon', r.tablename);
@@ -61,8 +68,12 @@ begin
 end;
 $$;
 
--- Fungsi: jangan pernah bisa dipanggil anon/authenticated.
+-- Fungsi: cabut dari PUBLIC, lalu kembalikan ke pemilik skema. Urutan ini
+-- penting — `revoke ... from public` saja akan membuat aplikasi kehilangan
+-- izin memanggil fungsinya sendiri.
 revoke all on all functions in schema public from public;
+grant execute on all functions in schema public to current_user;
+
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
@@ -93,20 +104,5 @@ begin
 end;
 $$;
 
--- Supabase Storage: dua bucket privat. Hanya server yang membuat signed URL.
-do $$
-begin
-  if to_regclass('storage.buckets') is not null then
-    insert into storage.buckets (id, name, public, file_size_limit)
-    values ('altair', 'altair', false, 52428800)
-    on conflict (id) do nothing;
-
-    insert into storage.buckets (id, name, public, file_size_limit)
-    values ('altair-media', 'altair-media', false, 52428800)
-    on conflict (id) do nothing;
-  end if;
-end;
-$$;
-
-insert into schema_migrations (version) values ('0017_rls')
+insert into schema_migrations (version) values ('0017_lockdown')
   on conflict do nothing;

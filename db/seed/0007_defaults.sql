@@ -1,7 +1,7 @@
 -- ============================================================================
 -- seed/0007_defaults.sql
 -- Baris tunggal app_settings dan profiles. Password diisi lewat dashboard
--- Supabase atau /settings; seed tidak pernah memuat rahasia.
+-- Rahasia tidak pernah masuk seed. Nilai diisi dari environment atau /settings.
 -- ============================================================================
 
 insert into app_settings (id) values (true)
