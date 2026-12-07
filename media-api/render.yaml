@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: altair-media-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: media-api
+    buildCommand: npm install --no-audit --no-fund && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MEDIA_API_TOKEN
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: PROXY_ALLOWED_HOSTS
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

@@ -1,0 +1,29 @@
+{
+  "name": "@altair/media-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Sumber media untuk Altair's Workspace: pencarian, info, sumber putar, dan proxy.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@consumet/extensions": "1.8.8",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "lru-cache": "^11.5.4"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
