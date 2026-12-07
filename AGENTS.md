@@ -51,6 +51,8 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 - Tabel batas bernama `life_constraints`; `constraints` adalah kata kunci SQL.
 - Index `timestamptz::date` tidak IMMUTABLE; index kolom aslinya.
 - Enum di operator jsonb perlu cast `::text`.
+- `desktop/main.js` dan `desktop/preload.js` adalah CommonJS; `require()` di sana sah. Pengecualian
+  lint dibatasi ke dua berkas itu — jangan mematikan aturan untuk seluruh repo.
 
 ## Yang tidak boleh dilakukan
 

@@ -20,7 +20,7 @@ Satu password membuka semuanya; semua data di baliknya hanya bisa dibaca server.
 | 5 | Arah hidup, proyek, keuangan, showcase | Belum |
 | 6 | Jarvis / Copilot | Belum |
 | 7 | PWA, push, offline | Belum |
-| 8 | Desktop (Tauri) & Android (Capacitor) | Belum |
+| 8 | Desktop (Electron) & Android (Capacitor) | Shell desktop selesai; fitur lanjutan belum |
 
 Rincian tiap fase ada di [`docs/peta-jalan.md`](docs/peta-jalan.md).
 
@@ -58,6 +58,10 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 | `npm run setup` | Membuat/memperbarui `.env.local`, hash password, rahasia |
 | `npm run setup -- --rotate-password "baru"` | Mengganti password |
 | `npm run secrets -- --vapid` | Membuat pasangan kunci Web Push |
+| `npm run icons` | Merender `desktop/build/icon.png` + `icon.ico` dari `public/icon.svg` |
+| `npm run desktop:dev` | Jendela Electron memuat aplikasi web lokal |
+| `npm run desktop:smoke` | Uji muat Electron tanpa membuka jendela |
+| `npm run desktop:dist` | Installer NSIS + portable di `desktop/release/` |
 
 ---
 
@@ -67,7 +71,7 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 src/            Next.js: halaman, API, komponen, library
 db/             Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin)
 media-api/      Service Express + Consumet untuk sumber media (deploy Render)
-desktop/        Companion Tauri 2 (fase 8)
+desktop/        Shell Electron (jendela aplikasi) + rencana fase 8 lanjutan
 mobile/         Wrapper Capacitor Android (fase 8)
 docs/           Arsitektur, keamanan, privasi, desain, panduan, peta jalan, skills
 scripts/        Setup, rahasia, pemeriksa SQL
@@ -82,8 +86,9 @@ Alasan pemetaan folder (termasuk mengapa `frontend/` dan `backend/` tidak dipisa
 ## Tech stack
 
 Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · PostgreSQL milik sendiri
-(Aiven, `pg_cron`) + driver `postgres` · Vercel (hosting) · Cloudinary (gambar) · Render (media
-API) · TiPTap, hls.js, epub.js (fase 3–4) · Tauri 2 + Capacitor (fase 8).
+(Aiven, `pg_cron`) + driver `postgres` · Vercel (hosting) · Electron (shell desktop) ·
+Cloudinary (gambar) · Render (media API) · TiPTap, hls.js, epub.js (fase 3–4) · Capacitor
+(fase 8).
 
 ---
 

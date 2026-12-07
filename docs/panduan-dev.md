@@ -9,8 +9,9 @@
 | Git | any | repo dibuat per project, bukan di folder home |
 | pgAdmin | any | untuk mengelola database sendiri |
 
-Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, Aiven CLI. Rust baru diperlukan di
-Fase 8 (Tauri).
+Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, Aiven CLI, Android Studio. Android Studio +
+JDK baru diperlukan di Fase 8 untuk Capacitor. Shell desktop memakai Electron dan hanya butuh
+Node — tidak ada toolchain native yang perlu dipasang.
 
 ---
 

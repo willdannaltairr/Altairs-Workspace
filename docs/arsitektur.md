@@ -210,6 +210,22 @@ Catatan penting:
 
 ---
 
+## Bentuk aplikasi: web online + shell desktop
+
+Aplikasi tetap berupa web Next.js yang online (Vercel + Aiven), tetapi dibuka sebagai
+**aplikasi desktop Electron** (`desktop/`) untuk pemakaian di laptop:
+
+- jendela sendiri tanpa address bar, ikon sendiri, satu instance;
+- memuat `ALTAIR_APP_URL` yang sama, memakai cookie sesi yang sama;
+- tidak menyimpan salinan database — semua data tetap di PostgreSQL.
+
+Alasannya sederhana: Electron tidak memerlukan Rust/MSVC (Tauri memerlukannya), sehingga
+shell dapat dibangun dengan toolchain yang sudah ada. Shell hanya membungkus; perbaikan di web
+otomatis berlaku di desktop.
+
+Web tetap dapat diakses lewat browser sebagai cadangan (dan untuk HP lewat PWA), tetapi tidak
+diindeks mesin pencari — lihat `docs/keamanan.md` bagian **Anti-indeks**.
+
 ## Batasan yang disadari
 
 | Batas | Konsekuensi |
@@ -219,7 +235,7 @@ Catatan penting:
 | Tidak ada `pg_net` | Push notification lewat penjadwal eksternal, bukan dari database |
 | Vercel Hobby cron 1×/hari | Penjadwalan presisi memakai cron-job.org |
 | Serverless 4,5 MB body | Unggah langsung ke Cloudinary via signed upload |
-| Browser tidak bisa hotkey global | `Alt+Space` global menunggu companion Tauri |
+| Browser tidak bisa hotkey global | `Alt+Space` global menunggu fitur lanjutan shell Electron |
 | PWA tidak punya widget | Widget Android lewat Capacitor + Glance; iOS menunggu macOS |
 
 ---
@@ -233,5 +249,5 @@ Catatan penting:
 | Prisma/Drizzle | SQL + tipe manual lebih transparan untuk database yang dikelola lewat pgAdmin |
 | ORM apa pun | Skema sudah menjadi sumber kebenaran; ORM menambah lapisan yang harus disinkronkan |
 | Serwist/next-pwa | Risiko tidak kompatibel dengan Turbopack Next 16; service worker ditulis manual di fase 7 |
-| Rainmeter | Diganti notch in-app + widget Tauri |
+| Rainmeter | Diganti notch in-app + widget di shell Electron |
 | Monorepo Turborepo | Berat untuk satu aplikasi |

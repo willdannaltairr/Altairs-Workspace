@@ -84,7 +84,7 @@ ring lasso (cowboy), pilar marmer (marble), mangkuk keramik (wabi), grid neon (c
 ## Notch
 
 `NotchBar` (fase 1 lanjutan) adalah pill kaca di tengah atas: timer fokus, lagu yang sedang
-diputar, task berikutnya. Di web ia hanya tampilan; di Tauri (fase 8) menjadi window
+diputar, task berikutnya. Di web ia hanya tampilan; di shell Electron (fase 8) menjadi window
 always-on-top tanpa bingkai.
 
 ## Pola komponen

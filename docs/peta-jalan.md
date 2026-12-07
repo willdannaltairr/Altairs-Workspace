@@ -159,7 +159,11 @@ bisa mencentang habit saat offline.
 
 ## Fase 8 — Desktop dan Android companion
 
-**Tauri 2 (Windows)**
+**Electron (Windows)**
+
+Shell desktop sudah ada di `desktop/`: jendela sendiri, ikon, satu instance, halaman offline,
+dan penguatan `contextIsolation`/`sandbox`. Menjalankan: `npm run desktop:dev`; membangun
+installer: `npm run desktop:dist`. Sisanya menyusul:
 
 - Notch always-on-top tanpa bingkai
 - Tray, autostart, updater
@@ -178,7 +182,7 @@ bisa mencentang habit saat offline.
 
 **iOS:** PWA + push. Widget native menunggu macOS.
 
-**Prasyarat baru:** Rust (`rustup`), Android Studio + JDK untuk Capacitor.
+**Prasyarat baru:** Android Studio + JDK untuk Capacitor.
 
 **Kriteria selesai:** `Alt+Space` membuka notch dari aplikasi mana pun; widget Android
 menampilkan habit hari ini dan bisa dicentang.
