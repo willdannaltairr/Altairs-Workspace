@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <ThemeProvider initialMode={initialMode} initialTaste={initialTaste}>
-      <TasteFonts taste={initialTaste} />
+      <TasteFonts />
       <div className="app-shell">
         <Sidebar />
         <div className="app-main">
@@ -41,7 +41,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           min-width: 0;
           display: flex;
           flex-direction: column;
-          padding-bottom: 72px;
+          /* Tab bar mobile + safe area; jangan sampai konten terpotong. */
+          padding-bottom: calc(84px + env(safe-area-inset-bottom));
         }
         .app-content {
           flex: 1;

@@ -67,12 +67,8 @@ export default function TastesPage() {
 
               <div className="taste-body">
                 <div className="taste-meta">
-                  <h2 className="taste-name" style={{ color: preset.preview.fg }}>
-                    {preset.name}
-                  </h2>
-                  <span className="taste-era" style={{ color: preset.preview.accent }}>
-                    {preset.era}
-                  </span>
+                  <h2 className="taste-name">{preset.name}</h2>
+                  <span className="taste-era">{preset.era}</span>
                 </div>
                 <p className="taste-note">{preset.note}</p>
 
@@ -87,11 +83,6 @@ export default function TastesPage() {
                   <button
                     type="button"
                     className="taste-apply"
-                    style={{
-                      background: active ? "transparent" : preset.preview.accent,
-                      color: active ? preset.preview.accent : preset.preview.bg,
-                      borderColor: preset.preview.accent,
-                    }}
                     onClick={() => setTaste(preset.slug)}
                     disabled={active}
                   >
@@ -168,8 +159,13 @@ export default function TastesPage() {
         .taste-art-line { display: block; height: 5px; width: 84%; border-radius: 2px; }
         .taste-body { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); color: var(--fg); }
         .taste-meta { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-        .taste-name { font-size: 1.125rem; }
-        .taste-era { font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; }
+        .taste-name { font-size: 1.125rem; color: var(--fg); }
+        .taste-era {
+          font-size: 0.625rem;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--accent);
+        }
         .taste-note { font-size: var(--text-sm); color: var(--muted); }
         .taste-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
         .swatches { display: flex; }
@@ -179,15 +175,21 @@ export default function TastesPage() {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          min-height: 34px;
-          padding: 0 var(--space-3);
-          border: 1px solid;
+          min-height: 44px;
+          padding: 0 var(--space-4);
+          border: 1px solid var(--accent);
           border-radius: 999px;
+          background: var(--accent);
+          color: var(--on-accent);
           font-size: var(--text-xs);
           font-weight: 600;
           cursor: pointer;
         }
-        .taste-apply:disabled { cursor: default; }
+        .taste-apply:disabled {
+          background: transparent;
+          color: var(--accent);
+          cursor: default;
+        }
         .taste-next {
           display: flex;
           gap: var(--space-3);

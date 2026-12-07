@@ -148,7 +148,7 @@ export function Sidebar() {
           height: 36px;
           border-radius: 10px;
           background: var(--accent);
-          color: color-mix(in srgb, var(--bg) 92%, black);
+          color: var(--on-accent);
           font-family: var(--font-display);
           font-size: 1.25rem;
           line-height: 1;
