@@ -75,6 +75,24 @@ salah konfigurasi matcher.
   dengan URL acak yang sulit ditebak, atau route ber-sesi.
 - EPUB/PDF milik sendiri tidak masuk database; tempatkan di Cloudinary (raw) atau tautan pribadi.
 
+## Anti-indeks
+
+Aplikasi ini tidak boleh muncul di hasil mesin pencari. Tiga lapis, karena satu lapis tidak cukup:
+
+| Lapis | Tempat | Catatan |
+|---|---|---|
+| `robots.txt` | `public/robots.txt` → `Disallow: /` | Diabaikan oleh sebagian perayap; bukan pengaman |
+| Meta robots | `robots: { index: false, follow: false, nocache: true }` di `src/app/layout.tsx` | Hanya berlaku pada HTML yang dirender |
+| Header `X-Robots-Tag` | `next.config.ts` → semua path | Berlaku juga untuk API, manifest, dan berkas statis |
+
+Header sengaja dipasang untuk `/:path*` agar tidak ada jalur yang terlewat. Password adalah
+lapisan sebenarnya: perayap yang mengabaikan ketiganya tetap tidak bisa membaca apa pun tanpa
+sesi.
+
+**Shell desktop tidak mengubah ini.** Electron membungkus aplikasi web yang sama; ia tidak
+menghapus hosting atau membuatnya privat. Yang membuat "tidak bisa di-search" adalah ketiga
+lapis di atas, bukan shell-nya.
+
 ## Media API
 
 - Semua permintaan dari aplikasi wajib menyertakan `Authorization: Bearer <MEDIA_API_TOKEN>`.

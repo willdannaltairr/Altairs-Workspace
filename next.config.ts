@@ -20,6 +20,23 @@ const nextConfig: NextConfig = {
   },
   // Badge indikator dev Next menutupi UI di tangkapan layar dan di HP.
   devIndicators: false,
+  // Aplikasi privat: jangan pernah masuk indeks mesin pencari. robots.txt dan
+  // meta robots sudah menolak; header ini menutup jalur yang tidak merender HTML
+  // (API, manifest, berkas statis) dan berlaku juga bila robots.txt diabaikan.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
