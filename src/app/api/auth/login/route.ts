@@ -5,13 +5,48 @@ import { createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
 export const runtime = "nodejs";
 
 type Bucket = { failures: number; resetAt: number };
+
 const buckets = new Map<string, Bucket>();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 6;
+const MAX_KEYS = 5_000;
 
-function clientKey(request: Request) {
+/**
+ * IP yang dipakai sebagai kunci throttle.
+ *
+ * JANGAN memakai entri pertama `x-forwarded-for`: itu dikirim klien dan bisa
+ * dipalsukan, sehingga setiap percobaan mendapat bucket baru dan brute force
+ * tidak pernah terblokir. Di Vercel, `x-real-ip` diisi platform; bila tidak
+ * ada, entri TERAKHIR XFF adalah yang ditambahkan proxy.
+ */
+function clientKey(request: Request): string {
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+  if (forwarded) {
+    const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
+    const last = parts.at(-1);
+    if (last) return last;
+  }
+
+  return "local";
+}
+
+function sweep(now: number) {
+  for (const [key, bucket] of buckets) {
+    if (now > bucket.resetAt) buckets.delete(key);
+  }
+  // Batas keras: kunci dikendalikan klien, jangan sampai Map tumbuh tanpa akhir.
+  if (buckets.size > MAX_KEYS) {
+    const overflow = buckets.size - MAX_KEYS;
+    let removed = 0;
+    for (const key of buckets.keys()) {
+      if (removed >= overflow) break;
+      buckets.delete(key);
+      removed += 1;
+    }
+  }
 }
 
 function blocked(key: string) {
@@ -26,6 +61,8 @@ function blocked(key: string) {
 
 function recordFailure(key: string) {
   const now = Date.now();
+  if (buckets.size > MAX_KEYS) sweep(now);
+
   const bucket = buckets.get(key);
   if (!bucket || now > bucket.resetAt) {
     buckets.set(key, { failures: 1, resetAt: now + WINDOW_MS });

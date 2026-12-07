@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 export function LoginForm() {
   const router = useRouter();
@@ -35,8 +36,7 @@ export function LoginForm() {
         return;
       }
 
-      const next = params.get("next");
-      const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+      const target = safeNextPath(params.get("next"));
       router.replace(target);
       router.refresh();
     } catch {
