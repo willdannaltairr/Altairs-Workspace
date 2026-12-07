@@ -1,0 +1,102 @@
+# Privasi dan data
+
+## Prinsip
+
+1. **Satu pemilik.** Tidak ada akun lain, tidak ada berbagi, tidak ada halaman publik.
+2. **Minimal.** Yang disimpan hanya yang dipakai untuk menampilkan kembali hidupmu.
+3. **Bisa dibawa pergi.** Semua data bisa diekspor kapan saja dalam format terbuka.
+4. **Tidak untuk iklan.** Tidak ada analytics pihak ketiga, tidak ada pixel, tidak ada
+   pelacakan lintas situs.
+
+## Di mana data berada
+
+| Data | Tempat | Akses |
+|---|---|---|
+| Profil, habit, task, goal, jurnal, catatan, keuangan, media (metadata), XP | Supabase Postgres (Singapore) | Server saja, lewat service role |
+| Gambar catatan, screenshot showcase, tekstur taste | Cloudinary | URL publik (tidak rahasia), unggah lewat server |
+| EPUB/PDF milik sendiri | Supabase Storage (bucket privat) | Signed URL berumur pendek |
+| Password | Hash scrypt di env | Tidak pernah disimpan mentah |
+| Key AI | `app_settings.ai_api_key_enc` (AES-256-GCM) | Server saja |
+| Langganan push | Tabel `push_subscriptions` | Endpoint + kunci publik perangkat |
+| Log aktivitas | Tabel `activity_log` | Server saja |
+| Sesi | Cookie HttpOnly di perangkat | JWT bertanda tangan |
+
+## Yang TIDAK disimpan
+
+- Film, anime, dan musik: hanya referensi (id provider, URL putar sementara). Tidak ada file
+  media berhak cipta di Storage.
+- Riwayat pencarian media: hanya item yang kamu simpan ke library.
+- Isi percakapan AI: disimpan di `ai_conversations`/`ai_messages` agar bisa dilanjutkan; bisa
+  dihapus per percakapan.
+- Key AI dalam bentuk teks di client: tidak pernah dikirim balik ke browser, hanya status
+  "terisi/kosong".
+
+## Retensi
+
+| Data | Retensi default |
+|---|---|
+| `note_versions` | 20 versi terakhir per catatan (fase 3 memangkas otomatis) |
+| `ai_messages` | Tanpa batas; hapus manual per percakapan |
+| `activity_log` | 12 bulan, lalu diarsipkan/dihapus |
+| `daily_snapshots` | Permanen (kecil, ±1 baris/hari) |
+| `push_subscriptions` | Dihapus saat push gagal permanen (410 Gone) |
+| `quote_history` | Permanen (kecil) |
+
+Kebijakan pemangkasan dijalankan oleh `pg_cron` di fase 7, bukan oleh Vercel Cron.
+
+## Kapasitas (Supabase Free)
+
+Angka resmi: database **500 MB** per proyek, disk **2 GB**, Storage **1 GB**, egress
+**5 GB/bulan**. Proyek baru sudah memakai ±40–60 MB untuk extension dan schema.
+
+Perkiraan pemakaian aplikasi ini:
+
+| Sumber | Perkiraan |
+|---|---|
+| Habit log (10 habit × 365 hari) | ±3.650 baris/tahun, < 1 MB |
+| Task, XP, snapshot | ±5.000 baris/tahun, < 2 MB |
+| Jurnal + review | < 1 MB/tahun |
+| Catatan (teks) | ±200 catatan × 3 KB = 0,6 MB + index |
+| Keuangan (5 transaksi/hari) | ±1.800 baris/tahun, < 1 MB |
+| Chat AI (100 pesan/bulan) | ±1.200 pesan/tahun, ±2 MB |
+| **Total** | **±20 MB/tahun**; 5 tahun ±100–150 MB dengan index |
+
+Kesimpulan: cukup untuk bertahun-tahun, asalkan file besar tidak masuk database.
+
+Yang harus dijaga:
+
+- **Backup**: Free tidak punya backup otomatis. Ekspor JSON/CSV berkala (fase 7) atau
+  `pg_dump` lewat pgAdmin.
+- **Pause**: proyek Free dengan aktivitas sangat rendah bisa di-pause setelah ±7 hari. Pemakaian
+  harian mencegahnya.
+- **Disk 2 GB**: read-only pada 95%. Tidak akan tercapai bila file tidak disimpan di DB.
+- **Import massal**: lakukan per batch, karena WAL bisa tumbuh cepat pada satu transaksi besar.
+
+## Ekspor dan penghapusan
+
+- `/api/export` (fase 7): JSON semua tabel + CSV transaksi, diunduh sebagai satu arsip.
+- Menghapus catatan menghapus versi dan tautannya (`on delete cascade`).
+- Menghapus proyek tidak menghapus goal; tautannya menjadi `null`.
+- Menghapus akun = menghapus project Supabase. Tidak ada tombol "hapus akun" karena tidak ada
+  akun; seluruh data ada di satu project yang kamu kendalikan.
+
+## Pihak ketiga
+
+| Layanan | Peran | Data yang terlihat |
+|---|---|---|
+| Vercel | Hosting | Request, log fungsi (tanpa body) |
+| Supabase | Database & storage | Seluruh data terstruktur |
+| Cloudinary | Gambar | File gambar + metadata |
+| Render | media-api | Permintaan pencarian/putar media |
+| Google Fonts | Font | IP saat memuat font (bisa diganti self-host bila diinginkan) |
+| Penyedia AI | Chat/dikte | Hanya prompt yang kamu kirim saat itu |
+
+Tidak ada satu pun yang menerima data keuangan atau jurnalmu kecuali kamu sendiri yang
+mengirimnya ke AI melalui chat.
+
+## Kalimat jujur
+
+Karena aplikasi ini privat, keamanan terbesarnya bukan enkripsi end-to-end — datamu tersimpan
+dalam bentuk yang bisa dibaca server (dan oleh karena itu, oleh penyedia database). Itu
+konsekuensi dari fitur pencarian, agregasi, dan AI. Yang dijaga adalah **akses**: tidak ada
+yang bisa masuk tanpa password, dan tidak ada jalur publik.

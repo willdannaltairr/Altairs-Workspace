@@ -1,0 +1,116 @@
+# Keamanan
+
+Aplikasi ini menyimpan seluruh hidup satu orang. Model keamanannya sengaja sederhana dan
+ketat: **satu gerbang, satu pemegang kunci, tidak ada jalur kedua.**
+
+## Model akses
+
+| Lapisan | Aturan |
+|---|---|
+| Halaman | Semua rute privat. Hanya `/login` dan aset publik yang bisa diakses tanpa sesi |
+| API | Semua route handler memeriksa sesi, kecuali `/api/auth/login` dan `/api/health/db` |
+| Database | RLS aktif **tanpa policy**; hanya `service_role` yang punya akses |
+| Storage | Bucket privat; file dibaca lewat signed URL berumur pendek |
+| Media | `media-api` menerima token bersama; proxy memakai URL bertanda tangan |
+| AI | Key disimpan terenkripsi AES-256-GCM; tidak pernah dikirim ke browser |
+
+Tidak ada pendaftaran, tidak ada peran, tidak ada "admin kedua". Satu orang, satu password.
+
+## Password dan sesi
+
+- Password di-hash **scrypt** (N=2¹⁵, r=8, p=3, salt 32 byte) di `.env.local`
+  (`APP_PASSWORD_HASH`) atau environment Vercel. Format:
+  `scrypt:N:r:p:saltBase64url:hashBase64url`.
+- **Mengapa bukan `$`:** Next.js meng-expand `$` pada nilai `.env`, sehingga hash
+  `scrypt$32768$8$3$…` terbaca `scrypt2768=…` dan login selalu gagal tanpa pesan error.
+  Format lama `$` tetap diterima bila nilainya utuh, tetapi `npm run setup` selalu menulis
+  dengan `:`.
+- Verifikasi memakai `timingSafeEqual`; parameter hash divalidasi agar tidak bisa dipakai
+  menghabiskan CPU (N dibatasi 2¹⁴–2¹⁷).
+- Login dibatasi **6 percobaan per 15 menit per IP** (in-memory). Di serverless pembatas ini
+  per-instance dan bersifat best-effort; pertahanan utama tetap password panjang dan
+  `AUTH_SECRET` kuat.
+- Sesi = JWT HS256, `sub=altair`, umur 30 hari, cookie `HttpOnly`, `SameSite=Lax`,
+  `Secure` di produksi.
+- Logout menghapus cookie. Mengganti `AUTH_SECRET` membatalkan semua sesi.
+
+Yang belum ada dan disadari: 2FA. Untuk aplikasi satu pengguna dengan password panjang,
+prioritasnya lebih rendah daripada backup data. Bisa ditambahkan nanti sebagai TOTP.
+
+## Proxy route (Next.js 16)
+
+`src/proxy.ts` (bukan `middleware.ts` — konvensi berganti di Next 16) berjalan di Node runtime
+dan:
+
+1. Membiarkan `/login`, `/api/auth/login`, `manifest`, `icon`, `robots`.
+2. Mengarahkan pengguna tanpa sesi ke `/login?next=…`.
+3. Mengarahkan pengguna dengan sesi yang membuka `/login` kembali ke `/`.
+
+`matcher` mengecualikan `_next/static`, `_next/image`, dan aset publik agar CSS/JS tidak ikut
+diblokir.
+
+`(app)/layout.tsx` memeriksa sesi sekali lagi sebelum merender. Dua lapisan ini melindungi dari
+salah konfigurasi matcher.
+
+## Supabase
+
+- Browser tidak pernah memegang key. `SUPABASE_SERVICE_ROLE_KEY` hanya dibaca di server
+  (`src/lib/db.ts`).
+- RLS diaktifkan dan **dipaksa** untuk semua tabel; tidak ada policy. Artinya `anon` dan
+  `authenticated` tidak bisa membaca apa pun, bahkan jika key mereka bocor.
+- Fungsi SQL dicabut dari `public`, `anon`, `authenticated`; hanya `service_role` yang boleh
+  mengeksekusi.
+- `SUPABASE_SERVICE_ROLE_KEY` tidak boleh berawalan `NEXT_PUBLIC_`. Nilainya tidak pernah
+  dikirim ke klien, tidak dicatat di log, dan tidak dimasukkan ke pesan error.
+
+## Upload file
+
+- Browser meminta **signed upload token** dari server, lalu mengunggah langsung ke Storage.
+- Batas bucket 50 MB; nama file dibuat server (UUID), bukan dari nama asli.
+- File dibaca lewat `/api/files/...` yang memeriksa sesi, atau signed URL berumur pendek.
+- Tidak ada bucket publik. Gambar yang tampil di UI berasal dari Cloudinary (URL publik) atau
+  route ber-sesi.
+
+## Media API
+
+- Semua permintaan dari aplikasi wajib menyertakan `Authorization: Bearer <MEDIA_API_TOKEN>`.
+- Perbandingan token memakai `timingSafeEqual`.
+- URL proxy ditandatangani HMAC-SHA256 dan kedaluwarsa (default 4 jam). Tanda tangan dibuat
+  hanya oleh `media-api` setelah ia sendiri menerima URL dari provider — pengguna tidak bisa
+  menyusun URL sembarang.
+- Host privat, loopback, link-local, dan metadata cloud ditolak sebelum fetch.
+- Respons playlist m3u8 ditulis ulang agar segmen juga lewat proxy (tanda tangan baru per
+  segmen), sehingga tidak ada permintaan langsung dari browser ke sumber.
+- `media-api` tidak menyimpan data pengguna; cache hanya metadata di memori.
+
+## Rahasia
+
+| Rahasia | Tempat | Rotasi |
+|---|---|---|
+| `AUTH_SECRET` | env | Ganti → semua sesi keluar |
+| `APP_PASSWORD_HASH` | env | `npm run setup -- --rotate-password` |
+| `SETTINGS_ENCRYPTION_KEY` | env | Ganti → key AI harus diisi ulang |
+| `SUPABASE_SERVICE_ROLE_KEY` | env | Dashboard Supabase → API → rotate |
+| `MEDIA_API_TOKEN` | env web + media-api | Ganti di kedua tempat |
+| `CRON_SECRET` | env web + `app_settings.cron_secret` | Ganti keduanya |
+| `VAPID_PRIVATE_KEY` | env | Ganti → semua langganan push batal |
+| Key AI | `app_settings.ai_api_key_enc` | Hapus/isi ulang dari Settings |
+
+Aturan: tidak ada rahasia di repo, di commit message, di screenshot, atau di chat. `.env*`
+di-ignore kecuali `.env.example`.
+
+## Yang dicatat
+
+`activity_log` mencatat aksi penting: login berhasil/gagal, perubahan password, penghapusan
+data, klaim reward, dan tool AI yang mengubah data. Log tidak berisi password, token, atau isi
+catatan.
+
+## Jika perangkat hilang
+
+1. Ganti password dari perangkat lain (`npm run setup -- --rotate-password`) lalu deploy ulang,
+   atau ganti `AUTH_SECRET` untuk memaksa semua sesi keluar.
+2. Cabut langganan push yang tidak dikenal di tabel `push_subscriptions`.
+3. Rotasi `SUPABASE_SERVICE_ROLE_KEY` bila dicurigai bocor.
+
+Karena sesi berumur 30 hari, mengganti `AUTH_SECRET` adalah cara tercepat mengeluarkan semua
+perangkat.

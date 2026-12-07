@@ -1,0 +1,196 @@
+# Peta jalan
+
+Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
+diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
+
+Status per 2026-12-07: **Fase 0 selesai**, Fase 1 sedang berjalan.
+
+---
+
+## Fase 0 — Fondasi dan dokumen
+
+**Tujuan:** repo, scaffold, skema database, dokumen, skrip, gerbang password. Bisa diverifikasi
+tanpa Supabase.
+
+- [x] Scaffold Next.js 16 + TypeScript + Tailwind 4
+- [x] Struktur folder: `src/`, `supabase/`, `media-api/`, `docs/`, `scripts/`, `desktop/`, `mobile/`
+- [x] Migrasi `0001`–`0017` + seed `0001`–`0007`
+- [x] `npm run check:sql` menjalankan seluruh SQL di PGlite (73 tabel, semua fungsi terpanggil)
+- [x] Gerbang password: scrypt + JWT + `proxy.ts` + rate limit
+- [x] Dokumen: README, arsitektur, keamanan, privasi, desain, panduan, peta jalan, skills
+- [x] `media-api` kerangka lengkap dengan proxy bertanda tangan
+- [x] `npm run setup`, `npm run secrets`, `.env.example`
+- [x] Lint, typecheck, build hijau (27 rute)
+
+**Kriteria selesai:** halaman `/login` tampil, dashboard menampilkan checklist setup, semua
+perintah verifikasi lulus. ✔
+
+**Yang kamu kerjakan di akhir fase:** membuat project Supabase lalu menjalankan SQL. Fase 1
+tidak menunggu itu — login memakai env dan tema memakai cookie.
+
+---
+
+## Fase 1 — Gerbang, shell, tema, bahasa
+
+**Tujuan:** aplikasi terasa hidup: login, navigasi, tema berganti, dashboard nyata.
+
+- [x] Password login, sesi 30 hari, logout, rate limit
+- [x] Shell responsif: sidebar desktop, tab bawah mobile, topbar sticky
+- [x] Command palette `Ctrl+K` / `Alt+Space`
+- [x] Lima taste + mode gelap/terang, tanpa kedipan
+- [x] Dashboard: level, kutipan, radar 7 domain, habit, task, batas, uang, media, proyek
+- [x] Halaman `/tastes` fungsional, `/settings` menampilkan status env
+- [ ] i18n `next-intl` empat bahasa (en/id/ja/ru) — struktur pesan disiapkan
+- [ ] `BalanceOrb` 3D per taste + fallback SVG + tombol hemat daya
+- [ ] Notch bar in-app (timer, lagu, task berikutnya)
+- [ ] Form profil (nama, zona waktu, target tidur, jumlah makan, target air)
+- [ ] Widget dashboard yang bisa diatur urutannya
+
+**Kriteria selesai:** login salah/benar berperilaku benar; tema dan mode bertahan setelah reload
+tanpa kedip; dashboard menampilkan data nyata dari Supabase; tidak ada horizontal scroll di
+375 px.
+
+---
+
+## Fase 2 — Daily OS
+
+**Tujuan:** semua yang terjadi harian bisa dicatat dalam hitungan detik.
+
+- Habit build/quit, metrik boolean/count/menit, streak, centang cepat
+- Rutinitas harian/mingguan/bulanan dengan RRULE (contoh: cukur jenggot tiap Minggu)
+- Task dengan jadwal, prioritas, energi, estimasi; timer fokus
+- Batas keras (limit/minimum) + log + persentase kepatuhan 7 hari
+- Jurnal harian + rating 7 domain
+- Kalender bulan/minggu/agenda yang menggabungkan task, rutinitas, event
+- XP, level, reward dengan gerbang disiplin
+- `refresh_daily_snapshot` otomatis (pg_cron)
+- Kutipan harian dari database
+
+**Kriteria selesai:** satu hari penuh bisa dijalani dari aplikasi tanpa membuka spreadsheet;
+centang habit menaikkan XP sekali saja; reward ditolak saat disiplin belum cukup.
+
+---
+
+## Fase 3 — Catatan dan study
+
+**Tujuan:** tempat berpikir yang tidak kalah dari Obsidian untuk kebutuhan pribadi.
+
+- Editor TipTap: slash menu, tabel, checklist, gambar, kode
+- Autosave + riwayat versi (maksimal 20 per catatan)
+- `[[wiki-link]]` dengan autocomplete, backlink, embed
+- Tag, folder, pencarian full-text + trigram
+- Graph catatan (canvas, d3-force), bisa difilter
+- Quick capture `Alt+Space` → inbox → klasifikasi
+- Study: kursus, pelajaran, materi, sesi, progres, flashcard
+- Dikte: Web Speech API, fallback `/api/ai/transcribe` (chunk 60 detik)
+
+**Kriteria selesai:** menulis catatan, menautkannya, menemukannya lewat pencarian, dan
+melihatnya di graph. Tidak ada tulisan yang hilang setelah reload.
+
+---
+
+## Fase 4 — Perpustakaan media
+
+**Tujuan:** anime, manga, film, buku, musik benar-benar bisa dinikmati dari aplikasi.
+
+- `media-api` produksi: provider aktif, cache, token, proxy
+- Halaman rak per jenis + pencarian lintas provider
+- Detail: sinopsis, episode/chapter, status, rating, progres
+- Pemutar HLS (hls.js) + pilihan kualitas + subtitle
+- Reader manga: mode halaman dan webtoon, zoom, simpan posisi
+- EPUB (epub.js) dan PDF (react-pdf) untuk file sendiri
+- Mini player musik global (YouTube IFrame / Spotify embed)
+- "Lanjutkan" di dashboard, rating dan catatan per item
+
+**Kriteria selesai:** satu judul per medium: cari → buka → putar/baca → progres tersimpan →
+muncul di "Lanjutkan".
+
+---
+
+## Fase 5 — Arah hidup, proyek, uang, showcase
+
+- Pohon goals + milestone + kontribusi habit/task
+- Proyek: milestone, update progres, penghalang, tautan
+- `/plan` (10/3/1 tahun, kuartal) dan `/becoming` (personality aktif)
+- Review mingguan/bulanan/kuartalan dengan perbandingan periode
+- Keuangan: akun, kategori, transaksi, transfer, budget, grafik, berulang
+- Showcase situs/sosial/portofolio
+- Niche dan hobi (banyak, bukan satu)
+- Protokol kecil dengan centang harian
+- Persentase dan skor seimbang di semua halaman yang relevan
+
+**Kriteria selesai:** dashboard menjawab "apa yang penting sekarang" tanpa membuka halaman lain.
+
+---
+
+## Fase 6 — Jarvis / Copilot
+
+- Chat streaming dengan `ai` SDK + endpoint OpenAI-compatible
+- Tool: buat task, centang habit, catat pengeluaran, cari/buat catatan, ringkas hari, mulai timer
+- Konteks harian otomatis (ringkasan, bukan seluruh database)
+- Memori: ringkasan + `ai_memories`, bisa dihapus
+- Suara: STT dan TTS, push-to-talk
+- Key AI di Settings, terenkripsi AES-256-GCM
+- Audit `ai_tool_runs` untuk setiap perubahan data
+
+**Kriteria selesai:** "catat pengeluaran 35 ribu makan siang" menghasilkan transaksi yang benar;
+"bagaimana hariku?" menjawab dengan data hari itu.
+
+Catatan: OpenJarvis (proyek GitHub yang populer) adalah runtime lokal berbasis Python + Ollama.
+Ia tidak berjalan di Vercel; didokumentasikan sebagai companion opsional untuk Fase 8.
+
+---
+
+## Fase 7 — PWA, push, offline
+
+- `manifest.webmanifest` + ikon 192/512
+- Service worker manual: app shell, network-first halaman, cache aset, offline fallback
+- Install prompt, shortcut Today/Capture/Jarvis
+- Web Push (VAPID) + langganan per perangkat
+- `reminders` + `pg_cron` + `pg_net` → `/api/cron/dispatch` (per menit)
+- Notifikasi in-app + pusat notifikasi
+- Antrean offline untuk centang habit (IndexedDB → sync)
+- `/api/export` JSON + CSV
+
+**Kriteria selesai:** aplikasi terpasang di HP, menerima pengingat saat tertutup, dan tetap
+bisa mencentang habit saat offline.
+
+---
+
+## Fase 8 — Desktop dan Android companion
+
+**Tauri 2 (Windows)**
+
+- Notch always-on-top tanpa bingkai
+- Tray, autostart, updater
+- Hotkey global `Alt+Space` dengan UI remap (bentrok PowerToys Run)
+- Dikte ke aplikasi aktif (clipboard + paste)
+- Widget mini ala Rainmeter
+- Pelacakan waktu aplikasi (batas sosial media)
+- OpenJarvis sebagai companion opsional
+
+**Capacitor (Android)**
+
+- Wrapper web yang sudah online
+- Widget home screen (Jetpack Glance): hari ini, habit, kalender
+- Notifikasi lokal
+- APK sideload, tanpa Play Store
+
+**iOS:** PWA + push. Widget native menunggu macOS.
+
+**Prasyarat baru:** Rust (`rustup`), Android Studio + JDK untuk Capacitor.
+
+**Kriteria selesai:** `Alt+Space` membuka notch dari aplikasi mana pun; widget Android
+menampilkan habit hari ini dan bisa dicentang.
+
+---
+
+## Yang sengaja tidak masuk peta jalan
+
+- Multi-user, role, registrasi, reset password via email
+- Halaman publik atau SEO showcase
+- Pelacakan bank otomatis
+- Wake word selalu aktif
+- Kolaborasi realtime
+- Menyimpan film berhak cipta di Storage
+- Rainmeter skin

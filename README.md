@@ -1,0 +1,99 @@
+# Altair's Workspace
+
+Workspace pribadi untuk satu orang: rutinitas, kebiasaan, tujuan, catatan, perpustakaan media,
+keuangan, dan Jarvis — semuanya di satu aplikasi web yang bisa dipasang di HP dan desktop.
+
+**Privat sepenuhnya.** Tidak ada halaman publik, tidak ada pendaftaran, tidak ada user kedua.
+Satu password membuka semuanya; semua data di baliknya hanya bisa dibaca server.
+
+---
+
+## Status
+
+| Fase | Isi | Status |
+|---|---|---|
+| 0 | Fondasi: scaffold, skema database, dokumen, skrip, gerbang password | **Selesai** |
+| 1 | Shell, tema/taste, bahasa, dashboard hidup | Sedang berjalan |
+| 2 | Daily OS: habit, rutinitas, task, batas, jurnal, XP | Belum |
+| 3 | Catatan & study: editor, wiki-link, graph, dikte | Belum |
+| 4 | Perpustakaan media: pemutar & reader | Belum |
+| 5 | Arah hidup, proyek, keuangan, showcase | Belum |
+| 6 | Jarvis / Copilot | Belum |
+| 7 | PWA, push, offline | Belum |
+| 8 | Desktop (Tauri) & Android (Capacitor) | Belum |
+
+Rincian tiap fase ada di [`docs/peta-jalan.md`](docs/peta-jalan.md).
+
+---
+
+## Mulai cepat
+
+```bash
+npm install
+npm run setup            # membuat .env.local + hash password (interaktif)
+npm run dev              # http://localhost:3000
+```
+
+Sebelum aplikasi bisa menyimpan data, siapkan Supabase dan jalankan SQL-nya:
+
+1. Buat project Supabase (region **Southeast Asia — Singapore**).
+2. Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di `.env.local`.
+3. Buka **SQL Editor**, jalankan `supabase/migrations/0001…0017` berurutan, lalu semua file `supabase/seed/`.
+4. Buka `/api/health/db` — semua pemeriksaan harus `true`.
+
+Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](docs/panduan-dev.md).
+
+---
+
+## Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Server pengembangan |
+| `npm run build` / `npm start` | Build dan jalankan produksi |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript tanpa emit |
+| `npm test` | Tes regresi (auth) dengan node:test |
+| `npm run check:sql` | Menjalankan seluruh migrasi + seed di Postgres in-memory (PGlite) |
+| `npm run setup` | Membuat/memperbarui `.env.local`, hash password, rahasia |
+| `npm run setup -- --rotate-password "baru"` | Mengganti password |
+| `npm run secrets -- --vapid` | Membuat pasangan kunci Web Push |
+
+---
+
+## Struktur
+
+```
+src/            Next.js: halaman, API, komponen, library
+supabase/       Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin/SQL Editor)
+media-api/      Service Express + Consumet untuk sumber media (deploy Render)
+desktop/        Companion Tauri 2 (fase 8)
+mobile/         Wrapper Capacitor Android (fase 8)
+docs/           Arsitektur, keamanan, privasi, desain, panduan, peta jalan, skills
+scripts/        Setup, rahasia, pemeriksa SQL
+public/         Manifest, ikon, robots
+```
+
+Alasan pemetaan folder (termasuk mengapa `frontend/` dan `backend/` tidak dipisah) ada di
+[`docs/arsitektur.md`](docs/arsitektur.md).
+
+---
+
+## Tech stack
+
+Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · Supabase (Postgres,
+Storage, `pg_cron`, `pg_net`) · Vercel (hosting) · Cloudinary (gambar) · Render (media API) ·
+TiPTap, hls.js, epub.js (fase 3–4) · Tauri 2 + Capacitor (fase 8).
+
+---
+
+## Dokumen
+
+- [`docs/README.md`](docs/README.md) — indeks dokumen
+- [`docs/arsitektur.md`](docs/arsitektur.md) — alur data dan keputusan teknis
+- [`docs/keamanan.md`](docs/keamanan.md) — model akses dan rahasia
+- [`docs/privasi-data.md`](docs/privasi-data.md) — apa yang disimpan, retensi, ekspor
+- [`docs/desain-taste.md`](docs/desain-taste.md) — token, preset taste, aturan UI
+- [`docs/panduan-dev.md`](docs/panduan-dev.md) — setup, migrasi, deploy
+- [`docs/peta-jalan.md`](docs/peta-jalan.md) — fase dan kriteria selesai
+- [`AGENTS.md`](AGENTS.md) — aturan kerja untuk sesi agent berikutnya
