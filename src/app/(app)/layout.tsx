@@ -1,0 +1,63 @@
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { hasSession } from "@/lib/auth/session";
+import { ThemeProvider, type Mode } from "@/components/theme/theme-provider";
+import { TasteFonts } from "@/components/theme/taste-fonts";
+import { Sidebar } from "@/components/shell/sidebar";
+import { Topbar } from "@/components/shell/topbar";
+import { MobileTabs } from "@/components/shell/mobile-tabs";
+
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Proxy sudah menjaga; ini lapisan kedua agar halaman tidak pernah render tanpa sesi.
+  if (!(await hasSession())) redirect("/login");
+
+  const store = await cookies();
+  const modeCookie = store.get("altair-mode")?.value;
+  const tasteCookie = store.get("altair-taste")?.value;
+  const initialMode: Mode = modeCookie === "light" ? "light" : "dark";
+  const initialTaste = tasteCookie ?? "noir";
+
+  return (
+    <ThemeProvider initialMode={initialMode} initialTaste={initialTaste}>
+      <TasteFonts taste={initialTaste} />
+      <div className="app-shell">
+        <Sidebar />
+        <div className="app-main">
+          <Topbar />
+          <main className="app-content">{children}</main>
+        </div>
+        <MobileTabs />
+      </div>
+
+      <style>{`
+        .app-shell {
+          display: flex;
+          min-height: 100dvh;
+        }
+        .app-main {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          padding-bottom: 72px;
+        }
+        .app-content {
+          flex: 1;
+          width: 100%;
+          max-width: 1440px;
+          margin: 0 auto;
+          padding: var(--space-6);
+          display: grid;
+          gap: var(--space-6);
+          align-content: start;
+        }
+        @media (min-width: 1024px) {
+          .app-main { padding-bottom: 0; }
+          .app-content { padding: var(--space-8); }
+        }
+      `}</style>
+    </ThemeProvider>
+  );
+}
