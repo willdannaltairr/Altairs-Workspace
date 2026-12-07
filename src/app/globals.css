@@ -1,0 +1,483 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Altair's Workspace — design tokens
+   Satu set token semantik; taste hanya menukar nilai, bukan struktur.
+   Mode (dark/light) dan taste dipasang di <html data-mode data-taste>.
+   ========================================================================== */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+}
+
+:root {
+  /* Skala spacing 4/8/12/16/24/32 — jangan keluar dari ini. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-press: 120ms;
+  --duration-control: 180ms;
+  --duration-overlay: 260ms;
+}
+
+/* --------------------------------------------------------------------------
+   Taste: Minimal Noir (default)
+   -------------------------------------------------------------------------- */
+[data-taste="noir"][data-mode="dark"] {
+  --bg: #0b0b0c;
+  --surface: #121214;
+  --surface-2: #19191c;
+  --fg: #f2efe9;
+  --muted: #a8a29a;
+  --border: #2a2a2e;
+  --accent: #e0b15c;
+  --accent-2: #8fa596;
+  --ring: #e0b15c;
+  --success: #8fbf7f;
+  --warning: #e0b15c;
+  --danger: #e08573;
+  --font-display: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+  --font-body: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --grain-opacity: 0.035;
+  --texture: var(--grain);
+}
+
+[data-taste="noir"][data-mode="light"] {
+  --bg: #f6f3ec;
+  --surface: #fdfbf6;
+  --surface-2: #efe9dd;
+  --fg: #1b1915;
+  --muted: #6a645a;
+  --border: #ddd5c6;
+  --accent: #9a6b1f;
+  --accent-2: #46685a;
+  --ring: #9a6b1f;
+  --success: #3f6b3a;
+  --warning: #9a6b1f;
+  --danger: #a8442f;
+  --font-display: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+  --font-body: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --grain-opacity: 0.05;
+  --texture: var(--grain);
+}
+
+/* --------------------------------------------------------------------------
+   Taste: Cowboy Western
+   -------------------------------------------------------------------------- */
+[data-taste="cowboy"][data-mode="dark"] {
+  --bg: #17110c;
+  --surface: #211710;
+  --surface-2: #2b1e14;
+  --fg: #f3e3c3;
+  --muted: #b9a183;
+  --border: #3a2a1d;
+  --accent: #c0562f;
+  --accent-2: #d9a441;
+  --ring: #d9a441;
+  --success: #8a9a5b;
+  --warning: #d9a441;
+  --danger: #c0562f;
+  --font-display: "Rye", "Playfair Display", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
+  --radius-card: 4px;
+  --radius-control: 3px;
+  --grain-opacity: 0.1;
+  --texture: var(--grain);
+}
+
+[data-taste="cowboy"][data-mode="light"] {
+  --bg: #efe3cd;
+  --surface: #f8efdd;
+  --surface-2: #e6d6b9;
+  --fg: #2a1c11;
+  --muted: #6f5940;
+  --border: #cbb490;
+  --accent: #9c3f1f;
+  --accent-2: #a87a1f;
+  --ring: #9c3f1f;
+  --success: #5c6b34;
+  --warning: #a87a1f;
+  --danger: #9c3f1f;
+  --font-display: "Rye", "Playfair Display", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
+  --radius-card: 4px;
+  --radius-control: 3px;
+  --grain-opacity: 0.14;
+  --texture: var(--grain);
+}
+
+/* --------------------------------------------------------------------------
+   Taste: Greek Marble
+   -------------------------------------------------------------------------- */
+[data-taste="marble"][data-mode="dark"] {
+  --bg: #111311;
+  --surface: #181b18;
+  --surface-2: #20241f;
+  --fg: #eef0e6;
+  --muted: #a9ad9f;
+  --border: #31362e;
+  --accent: #c9b27a;
+  --accent-2: #7fa59a;
+  --ring: #c9b27a;
+  --success: #9dbb8a;
+  --warning: #c9b27a;
+  --danger: #c98b7a;
+  --font-display: "Cormorant Garamond", "Times New Roman", serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --grain-opacity: 0.03;
+  --texture: var(--marble);
+}
+
+[data-taste="marble"][data-mode="light"] {
+  --bg: #f4f0e6;
+  --surface: #fbf8f0;
+  --surface-2: #e9e3d5;
+  --fg: #1e1b16;
+  --muted: #6b6559;
+  --border: #d8d0be;
+  --accent: #2f5d50;
+  --accent-2: #b08d57;
+  --ring: #2f5d50;
+  --success: #3f6b5a;
+  --warning: #8a6a2f;
+  --danger: #8f3f2f;
+  --font-display: "Cormorant Garamond", "Times New Roman", serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --grain-opacity: 0.05;
+  --texture: var(--marble);
+}
+
+/* --------------------------------------------------------------------------
+   Taste: Wabi-Sabi
+   -------------------------------------------------------------------------- */
+[data-taste="wabi"][data-mode="dark"] {
+  --bg: #12100d;
+  --surface: #1a1713;
+  --surface-2: #221e18;
+  --fg: #e8e0d1;
+  --muted: #a99f8d;
+  --border: #332c23;
+  --accent: #8a9a7b;
+  --accent-2: #b08968;
+  --ring: #8a9a7b;
+  --success: #8a9a7b;
+  --warning: #b08968;
+  --danger: #b26a53;
+  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  --font-body: "Noto Sans JP", "Inter", system-ui, sans-serif;
+  --radius-card: 6px;
+  --radius-control: 4px;
+  --grain-opacity: 0.08;
+  --texture: var(--paper);
+}
+
+[data-taste="wabi"][data-mode="light"] {
+  --bg: #f2ede2;
+  --surface: #faf6ec;
+  --surface-2: #e7dfcf;
+  --fg: #221d16;
+  --muted: #6f6555;
+  --border: #d5cab5;
+  --accent: #5d6b4d;
+  --accent-2: #8a5a3a;
+  --ring: #5d6b4d;
+  --success: #5d6b4d;
+  --warning: #8a5a3a;
+  --danger: #8f4a35;
+  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  --font-body: "Noto Sans JP", "Inter", system-ui, sans-serif;
+  --radius-card: 6px;
+  --radius-control: 4px;
+  --grain-opacity: 0.1;
+  --texture: var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+   Taste: Cyber Noir
+   -------------------------------------------------------------------------- */
+[data-taste="cyber"][data-mode="dark"] {
+  --bg: #070a10;
+  --surface: #0c111a;
+  --surface-2: #111827;
+  --fg: #dbe7ff;
+  --muted: #8fa3c4;
+  --border: #1e2a3f;
+  --accent: #4cc9f0;
+  --accent-2: #f72585;
+  --ring: #4cc9f0;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --grain-opacity: 0.02;
+  --texture: var(--grid);
+}
+
+[data-taste="cyber"][data-mode="light"] {
+  --bg: #eef2f8;
+  --surface: #ffffff;
+  --surface-2: #e2e8f2;
+  --fg: #0b1220;
+  --muted: #4d5c73;
+  --border: #c9d4e4;
+  --accent: #0a6c8f;
+  --accent-2: #b0175f;
+  --ring: #0a6c8f;
+  --success: #157a4b;
+  --warning: #8a5a00;
+  --danger: #a01f3d;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --grain-opacity: 0.02;
+  --texture: var(--grid);
+}
+
+/* ==========================================================================
+   Textures (SVG data URI, tanpa permintaan jaringan)
+   ========================================================================== */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.72 0 0 0 0 0.66 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.35'/%3E%3C/svg%3E");
+  --grid: linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+* {
+  border-color: var(--border);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+html[data-mode="light"] {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--texture);
+  background-size: 220px 220px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   Komponen dasar (dipakai lintas fase)
+   ========================================================================== */
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.hairline {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Tombol */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-control) var(--ease-out),
+    border-color var(--duration-control) var(--ease-out),
+    color var(--duration-control) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: color-mix(in srgb, var(--bg) 92%, black);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+/* Input */
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-base);
+  transition: border-color var(--duration-control) var(--ease-out);
+}
+
+.field::placeholder {
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+/* Animasi masuk yang halus */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise var(--duration-overlay) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

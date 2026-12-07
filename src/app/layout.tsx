@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { Instrument_Serif, Inter, Noto_Sans_JP } from "next/font/google";
+import "./globals.css";
+
+const instrument = Instrument_Serif({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const notoJp = Noto_Sans_JP({
+  subsets: ["latin"],
+  variable: "--font-noto-jp",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Altair's Workspace",
+    template: "%s · Altair's Workspace",
+  },
+  description: "Workspace pribadi untuk hidup yang seimbang.",
+  robots: { index: false, follow: false, nocache: true },
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+};
+
+export const viewport = {
+  themeColor: "#0b0b0c",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+};
+
+// Dijalankan sebelum paint: membaca preferensi dari cookie/localStorage
+// supaya tidak ada kedipan tema saat halaman dimuat.
+const themeInit = `(function(){try{
+  var m=localStorage.getItem("altair-mode");
+  if(!m){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
+  document.documentElement.dataset.mode=m;
+  var t=localStorage.getItem("altair-taste")||"noir";
+  document.documentElement.dataset.taste=t;
+}catch(e){document.documentElement.dataset.mode="dark";document.documentElement.dataset.taste="noir";}})();`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html
+      lang="id"
+      data-mode="dark"
+      data-taste="noir"
+      className={`${instrument.variable} ${inter.variable} ${notoJp.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
