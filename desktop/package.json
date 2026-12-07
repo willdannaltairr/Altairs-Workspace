@@ -1,0 +1,18 @@
+{
+  "name": "altair-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shell desktop Altair's Workspace — memuat aplikasi web yang sama seperti aplikasi, bukan tab browser.",
+  "author": "Altair",
+  "main": "main.js",
+  "scripts": {
+    "dev": "electron .",
+    "smoke": "electron . --smoke",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

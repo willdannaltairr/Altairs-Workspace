@@ -51,6 +51,7 @@ media-api/dist
 # desktop / mobile build output
 desktop/src-tauri/target
 desktop/node_modules
+desktop/release
 mobile/node_modules
 mobile/android/.gradle
 mobile/android/app/build
