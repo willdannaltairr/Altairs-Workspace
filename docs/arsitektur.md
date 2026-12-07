@@ -108,7 +108,7 @@ GET / (server component)
       → Supabase RPC dashboard_summary(p_date)
           ├─ v_level_progress
           ├─ balance_scores(date)   (harmonic mean 7 domain)
-          ├─ quote_of_day(date)     (deterministik, disimpan di quote_history)
+          ├─ quote_of_day(date)     (deterministik, murni baca)
           ├─ habit + streak, task, batas, media, proyek, arus kas
       → render widget
 ```
@@ -140,13 +140,16 @@ seimbang yang dipakai aplikasi.
 ```
 claim_reward(id)
   → level cukup?
-  → kepatuhan 7 hari ≥ 80%?
-  → tidak ada batas keras yang gagal hari ini?
-  → belum diklaim (kecuali repeatable)?
+  → kepatuhan 7 hari ≥ 80%?  (dihitung dari life_constraint_logs)
+  → tidak ada batas keras harian yang gagal ATAU belum dicatat hari ini?
+  → belum diklaim hari ini?  (unique reward_id + claimed_on)
   → insert reward_claims
 ```
 
-Disiplin bukan hiasan: reward bisa ditolak dan alasannya dikembalikan.
+Disiplin bukan hiasan: reward bisa ditolak dan alasannya dikembalikan. Batas keras yang tidak
+dicatat dihitung gagal — kalau tidak, gerbangnya bisa dilewati hanya dengan tidak membuka
+aplikasi. Kunci unik per hari yang memutuskan klaim ganda, bukan `select` yang bisa balapan
+dengan permintaan paralel.
 
 ---
 

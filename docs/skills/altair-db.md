@@ -34,11 +34,11 @@ Bacaan wajib sebelum menyentuh `supabase/`.
 | `award_xp(source_type, source_id, amount, date)` | Mengembalikan XP yang benar-benar ditambah; 0 jika sudah ada (unik per hari) |
 | `toggle_habit(habit_id, date)` | Centang/lepas; mengembalikan `done`, `value`, `xp_awarded`; melepas centang menghapus XP hari itu |
 | `habit_streak(habit_id, date)` | Hari berturut-turut; jika hari ini belum dicentang, hitung sampai kemarin |
-| `balance_scores(date)` | JSON `{ domains, total, coverage }`; total = harmonic mean 7 domain; domain kosong = 50 |
-| `quote_of_day(date)` | Deterministik per tanggal, disimpan di `quote_history` |
+| `balance_scores(date)` | JSON `{ domains, total, coverage }`; total = harmonic mean 7 domain; domain tanpa sinyal = netral 50; `total` null bila belum ada sinyal sama sekali |
+| `quote_of_day(date)` | Deterministik per tanggal, murni baca — tidak menulis ke database |
 | `search_notes(query, limit)` | Full-text + trigram, mengembalikan snippet |
 | `refresh_daily_snapshot(date)` | Menyegarkan `daily_snapshots` |
-| `claim_reward(id)` | Gerbang: level, kepatuhan 7 hari ≥ 80%, tidak ada batas keras gagal |
+| `claim_reward(id)` | Gerbang: level, kepatuhan 7 hari ≥ 80%, semua batas keras harian tercatat dan terpenuhi, belum diklaim hari itu (unique `reward_id`+`claimed_on`) |
 | `dashboard_summary(date)` | Satu JSON untuk seluruh dashboard |
 
 **Jangan mengubah bentuk JSON `dashboard_summary` tanpa memperbarui `DashboardData` di

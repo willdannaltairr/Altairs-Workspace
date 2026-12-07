@@ -27,9 +27,11 @@ Tidak ada pendaftaran, tidak ada peran, tidak ada "admin kedua". Satu orang, sat
   dengan `:`.
 - Verifikasi memakai `timingSafeEqual`; parameter hash divalidasi agar tidak bisa dipakai
   menghabiskan CPU (N dibatasi 2¹⁴–2¹⁷).
-- Login dibatasi **6 percobaan per 15 menit per IP** (in-memory). Di serverless pembatas ini
-  per-instance dan bersifat best-effort; pertahanan utama tetap password panjang dan
-  `AUTH_SECRET` kuat.
+- Login dibatasi **6 percobaan per 15 menit per IP** (in-memory). Kunci throttle diambil dari
+  `x-real-ip` atau entri **terakhir** `x-forwarded-for` — entri pertama dikirim klien dan bisa
+  dipalsukan untuk melewati batas. Map dibatasi 5.000 kunci agar tidak tumbuh tanpa akhir.
+  Di serverless pembatas ini per-instance dan bersifat best-effort; pertahanan utama tetap
+  password panjang dan `AUTH_SECRET` kuat.
 - Sesi = JWT HS256, `sub=altair`, umur 30 hari, cookie `HttpOnly`, `SameSite=Lax`,
   `Secure` di produksi.
 - Logout menghapus cookie. Mengganti `AUTH_SECRET` membatalkan semua sesi.
