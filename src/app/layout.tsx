@@ -39,13 +39,18 @@ export const viewport = {
   viewportFit: "cover" as const,
 };
 
-// Dijalankan sebelum paint: membaca preferensi dari cookie/localStorage
-// supaya tidak ada kedipan tema saat halaman dimuat.
+// Dijalankan sebelum paint: membaca preferensi dari cookie (sumber yang sama
+// dengan yang dibaca server), baru localStorage, baru preferensi sistem.
+// Urutan ini mencegah kedipan saat cookie dan localStorage sempat berbeda.
 const themeInit = `(function(){try{
-  var m=localStorage.getItem("altair-mode");
-  if(!m){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
+  function cookie(name){
+    var m=document.cookie.match(new RegExp("(?:^|; )"+name+"=([^;]*)"));
+    return m?decodeURIComponent(m[1]):null;
+  }
+  var m=cookie("altair-mode")||localStorage.getItem("altair-mode");
+  if(m!=="dark"&&m!=="light"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
   document.documentElement.dataset.mode=m;
-  var t=localStorage.getItem("altair-taste")||"noir";
+  var t=cookie("altair-taste")||localStorage.getItem("altair-taste")||"noir";
   document.documentElement.dataset.taste=t;
 }catch(e){document.documentElement.dataset.mode="dark";document.documentElement.dataset.taste="noir";}})();`;
 
