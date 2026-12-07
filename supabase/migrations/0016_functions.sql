@@ -411,16 +411,25 @@ begin
     );
   end if;
 
+  -- Batas keras yang TIDAK dicatat hari ini juga dianggap gagal. Tanpa ini,
+  -- gerbang bisa dilewati hanya dengan tidak membuka atau tidak mencatat
+  -- batas kerasnya sama sekali.
   select count(*) into v_hard_fail
   from life_constraints c
-  join life_constraint_logs cl
+  left join life_constraint_logs cl
     on cl.constraint_id = c.id and cl.date = current_date
-  where c.active and c.hard and cl.met = false;
+  where c.active
+    and c.hard
+    and c.period = 'day'
+    and (cl.id is null or cl.met = false);
 
   if v_hard_fail > 0 then
     return jsonb_build_object(
       'ok', false,
-      'reason', 'Ada batas keras yang belum terpenuhi hari ini.'
+      'reason', format(
+        'Ada %s batas keras hari ini yang gagal atau belum dicatat.',
+        v_hard_fail
+      )
     );
   end if;
 
@@ -430,7 +439,18 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'Reward ini sudah diklaim.');
   end if;
 
-  insert into reward_claims (reward_id) values (p_reward_id);
+  -- Kunci unik (reward_id, claimed_on) yang memutuskan, bukan SELECT di atas:
+  -- dua permintaan paralel tidak bisa sama-sama menyisipkan.
+  insert into reward_claims (reward_id) values (p_reward_id)
+  on conflict (reward_id, claimed_on) do nothing;
+
+  if not found then
+    return jsonb_build_object(
+      'ok', false,
+      'reason', 'Reward ini sudah diklaim hari ini.'
+    );
+  end if;
+
   return jsonb_build_object('ok', true, 'reward', v_reward.name);
 end;
 $$;

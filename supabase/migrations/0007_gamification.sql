@@ -38,11 +38,15 @@ create table rewards (
 create table reward_claims (
   id uuid primary key default gen_random_uuid(),
   reward_id uuid not null references rewards (id) on delete cascade,
+  -- Tanggal klaim memakai tanggal lokal profil, bukan waktu server, agar
+  -- "sekali sehari" konsisten dengan zona waktumu.
+  claimed_on date not null default current_date,
   claimed_at timestamptz not null default now(),
-  note text
+  note text,
+  -- Mencegah klaim ganda, termasuk dua permintaan paralel: yang kedua
+  -- ditolak oleh unique, bukan oleh pemeriksaan exists yang bisa balapan.
+  unique (reward_id, claimed_on)
 );
-
-create index reward_claims_reward_idx on reward_claims (reward_id);
 
 insert into schema_migrations (version) values ('0007_gamification')
   on conflict do nothing;

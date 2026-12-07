@@ -62,8 +62,82 @@ if (failures === 0) {
   const dashboard = await db.query("select dashboard_summary(current_date) as d");
   console.log("dashboard_summary keys:", Object.keys(dashboard.rows[0].d).join(", "));
 
+  // ---------------------------------------------------------------------
+  // Uji perilaku gerbang reward. Bukan sekadar "fungsi bisa dipanggil":
+  // ketiga jalur di bawah harus memberi jawaban yang berbeda dan benar.
+  // Data uji hanya hidup di PGlite in-memory, tidak menyentuh Supabase.
+  // ---------------------------------------------------------------------
+  const behavior = await db.query(`
+    with reward as (
+      insert into rewards (name, unlock_level, repeatable)
+      values ('Uji gerbang', 1, false)
+      returning id
+    ),
+    kon as (
+      insert into life_constraints (name, kind, metric, limit_value, period, hard)
+      values ('Uji batas', 'limit', 'minutes', 60, 'day', true)
+      returning id
+    ),
+    -- Enam hari sebelumnya patuh: kepatuhan 7 hari = 100%, sehingga yang
+    -- diuji benar-benar gerbang batas keras, bukan gerbang kepatuhan.
+    logs as (
+      insert into life_constraint_logs (constraint_id, date, met)
+      select kon.id, current_date - g, true
+      from kon, generate_series(1, 6) as g
+      returning 1
+    )
+    select (select id from reward) as reward_id
+  `);
+  const rewardId = behavior.rows[0].reward_id;
+
+  const noToday = await db.query("select claim_reward($1) as r", [rewardId]);
+  const noTodayOk = noToday.rows[0].r.ok === false;
+  console.log(
+    noTodayOk
+      ? "claim tanpa log hari ini: DITOLAK (benar)"
+      : `claim tanpa log hari ini: LOLOS (salah) -> ${JSON.stringify(noToday.rows[0].r)}`,
+  );
+
+  await db.query(`
+    insert into life_constraint_logs (constraint_id, date, met)
+    select id, current_date, true from life_constraints where name = 'Uji batas'
+  `);
+
+  const first = await db.query("select claim_reward($1) as r", [rewardId]);
+  const firstOk = first.rows[0].r.ok === true;
+  console.log(
+    firstOk
+      ? "claim setelah semua tercatat: DITERIMA (benar)"
+      : `claim setelah semua tercatat: DITOLAK (salah) -> ${JSON.stringify(first.rows[0].r)}`,
+  );
+
+  // Klaim kedua pada hari yang sama harus ditolak oleh kunci unik.
+  const second = await db.query("select claim_reward($1) as r", [rewardId]);
+  const secondRejected = second.rows[0].r.ok === false;
+  console.log(
+    secondRejected
+      ? "claim kedua di hari yang sama: DITOLAK (benar)"
+      : `claim kedua di hari yang sama: LOLOS (salah) -> ${JSON.stringify(second.rows[0].r)}`,
+  );
+
+  const claimRows = await db.query(
+    "select count(*)::int as n from reward_claims where reward_id = $1",
+    [rewardId],
+  );
+  const exactlyOne = claimRows.rows[0].n === 1;
+  console.log(
+    exactlyOne
+      ? "jumlah baris klaim: 1 (benar)"
+      : `jumlah baris klaim: ${claimRows.rows[0].n} (salah, seharusnya 1)`,
+  );
+
+  const gateChecks = [noTodayOk, firstOk, secondRejected, exactlyOne];
+  const gatePassed = gateChecks.every(Boolean);
+
   const migrations = await db.query("select count(*)::int as n from schema_migrations");
   console.log(`Migrasi tercatat: ${migrations.rows[0].n}`);
+
+  if (!gatePassed) failures += 1;
 }
 
 await db.close();
