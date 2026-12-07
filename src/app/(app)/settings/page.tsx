@@ -8,14 +8,13 @@ type EnvItem = { key: string; label: string; required: boolean; hint: string };
 
 const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
   {
-    title: "Supabase",
+    title: "Database",
     items: [
-      { key: "SUPABASE_URL", label: "Project URL", required: true, hint: "Dashboard → Settings → API" },
       {
-        key: "SUPABASE_SERVICE_ROLE_KEY",
-        label: "Service role key",
+        key: "DATABASE_URL",
+        label: "Service URI",
         required: true,
-        hint: "Hanya server; jangan pernah NEXT_PUBLIC",
+        hint: "Aiven → Overview → Connection information (wajib ?sslmode=require)",
       },
     ],
   },
@@ -45,7 +44,7 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
     items: [
       { key: "VAPID_PUBLIC_KEY", label: "VAPID public", required: false, hint: "npm run secrets -- --vapid" },
       { key: "VAPID_PRIVATE_KEY", label: "VAPID private", required: false, hint: "Jangan dibagikan" },
-      { key: "CRON_SECRET", label: "Cron secret", required: false, hint: "Dipanggil pg_net dari Supabase" },
+      { key: "CRON_SECRET", label: "Cron secret", required: false, hint: "Penjadwal eksternal memanggil /api/cron" },
     ],
   },
 ];
@@ -81,8 +80,8 @@ export default function SettingsPage() {
           <div>
             <p className="notice-title">{requiredMissing.length} kunci wajib belum diisi</p>
             <p className="muted notice-body">
-              Jalankan <code>npm run setup</code> di folder project, lalu isi kunci Supabase dari dashboard.
-              Petunjuk lengkap ada di <code>docs/panduan-dev.md</code>.
+              Jalankan <code>npm run setup</code> di folder project, lalu isi <code>DATABASE_URL</code>{" "}
+              dari konsol Aiven. Petunjuk lengkap ada di <code>docs/panduan-dev.md</code>.
             </p>
           </div>
         </div>

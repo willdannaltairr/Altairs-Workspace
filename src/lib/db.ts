@@ -1,24 +1,32 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import postgres, { type Sql } from "postgres";
 
-let cached: SupabaseClient | null | undefined;
+let cached: Sql | null | undefined;
 
 /**
- * Klien server-only. Service role tidak pernah boleh bocor ke browser.
- * Mengembalikan null bila env belum diisi (mis. saat setup awal).
+ * Klien Postgres server-only (Aiven for PostgreSQL).
+ *
+ * `DATABASE_URL` berisi Service URI dari konsol Aiven dan WAJIB memuat
+ * `?sslmode=require` — Aiven menolak koneksi tanpa TLS.
+ *
+ * `prepare: false` dipakai karena sambungan bisa lewat pooler mode
+ * transaction; prepared statement tidak bertahan antar-transaksi di sana.
+ * Pool dibatasi kecil: tiap instance serverless hanya butuh beberapa sambungan.
  */
-export function db(): SupabaseClient | null {
+export function db(): Sql | null {
   if (cached !== undefined) return cached;
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
     cached = null;
     return cached;
   }
 
-  cached = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { "x-application-name": "altair-workspace" } },
+  cached = postgres(url, {
+    max: 3,
+    idle_timeout: 20,
+    connect_timeout: 15,
+    prepare: false,
+    onnotice: () => {},
   });
   return cached;
 }
@@ -74,10 +82,18 @@ export async function getDashboard(): Promise<DashboardState> {
   const client = db();
   if (!client) return { state: "unconfigured" };
 
-  const { data, error } = await client.rpc("dashboard_summary", {
-    p_date: localDate(),
-  });
-
-  if (error) return { state: "error", message: error.message };
-  return { state: "ready", data: data as DashboardData };
+  try {
+    // Fungsi SQL yang sama dengan skema di db/; hanya jalur panggilannya
+    // berupa SELECT biasa, bukan RPC milik vendor.
+    // yang berubah dari RPC menjadi SELECT biasa.
+    const rows = await client<{ d: DashboardData }[]>`
+      select dashboard_summary(${localDate()}) as d
+    `;
+    return { state: "ready", data: rows[0].d };
+  } catch (error) {
+    return {
+      state: "error",
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
 }

@@ -23,7 +23,7 @@ export default async function DashboardPage() {
     return (
       <>
         <PageHeader />
-        <SetupChecklist reason="Env Supabase belum diisi" />
+        <SetupChecklist reason="Database belum tersambung" />
       </>
     );
   }

@@ -3,16 +3,16 @@ import { AlertTriangle, ArrowRight, CircleCheck } from "lucide-react";
 
 const STEPS = [
   {
-    title: "Buat project Supabase",
-    detail: "Region Singapore. Simpan Project URL, service_role key, dan connection string pooler.",
+    title: "Buat layanan PostgreSQL di Aiven",
+    detail: "Free plan, region Singapore. Salin Service URI (sudah memuat ?sslmode=require).",
   },
   {
     title: "Isi .env.local",
-    detail: "Jalankan `npm run setup` di folder project — password, AUTH_SECRET, dan kunci enkripsi dibuat otomatis.",
+    detail: "Jalankan `npm run setup` di folder project — password, AUTH_SECRET, dan kunci enkripsi dibuat otomatis. Lalu tempel DATABASE_URL.",
   },
   {
     title: "Jalankan SQL",
-    detail: "SQL Editor Supabase: 0001 → 0017 dari supabase/migrations, lalu semua file supabase/seed.",
+    detail: "Query Tool pgAdmin: 0001 → 0017 dari db/migrations, lalu semua file db/seed.",
   },
   {
     title: "Periksa kesehatan",
