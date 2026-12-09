@@ -7,6 +7,7 @@ import { useTheme } from "@/components/theme/theme-provider";
 import { TASTE_PRESETS } from "@/lib/taste/presets";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { LocaleSwitcher } from "@/components/shell/locale-switcher";
+import { QuickCapture } from "@/components/shell/quick-capture";
 
 const INTL_LOCALE: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", ru: "ru-RU" };
 
@@ -15,6 +16,7 @@ export function Topbar() {
   const locale = useLocale();
   const { mode, toggleMode, taste, setTaste } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [tasteOpen, setTasteOpen] = useState(false);
   const [clock, setClock] = useState<string>("");
 
@@ -41,8 +43,9 @@ export function Topbar() {
         setPaletteOpen((open) => !open);
       }
       if (event.altKey && event.code === "Space") {
+        // Fase 3: Alt+Space adalah quick capture ke inbox (Ctrl+K tetap palette).
         event.preventDefault();
-        setPaletteOpen(true);
+        setCaptureOpen(true);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -138,6 +141,7 @@ export function Topbar() {
       </header>
 
       <CommandPalette key={paletteOpen ? "open" : "closed"} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <QuickCapture open={captureOpen} onClose={() => setCaptureOpen(false)} />
 
       <style>{`
         .topbar {
