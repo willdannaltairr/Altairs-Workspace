@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai**, **Fase 6 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai**, **Fase 6 selesai**, **Fase 7 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -154,15 +154,15 @@ Ia tidak berjalan di Vercel; didokumentasikan sebagai companion opsional untuk F
 
 ## Fase 7 — PWA, push, offline
 
-- `manifest.webmanifest` + ikon 192/512
-- Service worker manual: app shell, network-first halaman, cache aset, offline fallback
-- Install prompt, shortcut Today/Capture/Jarvis
-- Web Push (VAPID) + langganan per perangkat
-- `reminders` + penjadwal eksternal (cron-job.org) → `/api/cron/dispatch` (per menit)
-- Pengingat solat: `adhan` di klien, jadwal per kota, notifikasi lokal Android
-- Notifikasi in-app + pusat notifikasi
-- Antrean offline untuk centang habit (IndexedDB → sync)
-- `/api/export` JSON + CSV
+- [x] `manifest.webmanifest` + ikon 192/512 (+ shortcuts)
+- [x] Service worker manual: precache login, network-first navigasi, cache-first aset, push handler
+- [x] Install prompt, shortcut Today/Capture/Jarvis
+- [x] Web Push (VAPID) + langganan per perangkat (`/api/push/subscribe`, tombol di pusat notifikasi)
+- [x] `reminders` + penjadwal eksternal → `/api/cron/dispatch` (snapshot + recurring + reminder→push)
+- [x] Pengingat solat: `adhan` di klien (`/prayer`, 8 kota preset, countdown + notifikasi browser)
+- [x] Notifikasi in-app + pusat notifikasi (`/notifications`, bell unread di topbar)
+- [x] Antrean offline untuk centang habit (localStorage → flush saat online; IndexedDB penuh menyusul)
+- [x] `/api/export` JSON (semua tabel allowlist) + CSV per tabel
 
 **Kriteria selesai:** aplikasi terpasang di HP, menerima pengingat saat tertutup, dan tetap
 bisa mencentang habit saat offline.
