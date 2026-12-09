@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasSession } from "@/lib/auth/session";
 import { db, localDate } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -22,6 +23,13 @@ const TABLES = [
  * Tidak pernah mengembalikan isi data.
  */
 export async function GET() {
+  // Proxy sudah menjaga path ini, tetapi pemeriksaan ulang membuat pemanggil
+  // non-browser mendapat 401 JSON, bukan halaman login hasil pengalihan —
+  // sekaligus memenuhi aturan "setiap route handler memeriksa sesi".
+  if (!(await hasSession())) {
+    return NextResponse.json({ error: "Tidak ada sesi." }, { status: 401 });
+  }
+
   const client = db();
   if (!client) {
     return NextResponse.json({ ok: false, reason: "DATABASE_URL belum diisi" }, { status: 503 });

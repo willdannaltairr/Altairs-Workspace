@@ -3,14 +3,17 @@ import postgres, { type Sql } from "postgres";
 let cached: Sql | null | undefined;
 
 /**
- * Klien Postgres server-only (Aiven for PostgreSQL).
+ * Klien Postgres server-only.
  *
- * `DATABASE_URL` berisi Service URI dari konsol Aiven dan WAJIB memuat
- * `?sslmode=require` — Aiven menolak koneksi tanpa TLS.
+ * `DATABASE_URL` berisi connection string Supabase mode "host saja"
+ * (Connect -> Session pooler, port 5432) dan wajib memuat `?sslmode=require`.
  *
- * `prepare: false` dipakai karena sambungan bisa lewat pooler mode
- * transaction; prepared statement tidak bertahan antar-transaksi di sana.
- * Pool dibatasi kecil: tiap instance serverless hanya butuh beberapa sambungan.
+ * Session pooler dipilih, bukan transaction pooler: mode transaction tidak
+ * mendukung prepared statement, dan `postgres.js` melakukan pipelining yang
+ * bisa menggantung atau mengembalikan baris yang salah di sana.
+ *
+ * `prepare: false` tetap dipakai agar aman bila string diganti ke pooler lain;
+ * pool dibatasi 1 karena tiap instance serverless hanya butuh satu sambungan.
  */
 export function db(): Sql | null {
   if (cached !== undefined) return cached;
@@ -22,10 +25,11 @@ export function db(): Sql | null {
   }
 
   cached = postgres(url, {
-    max: 3,
+    max: 1,
     idle_timeout: 20,
     connect_timeout: 15,
     prepare: false,
+    ssl: "require",
     onnotice: () => {},
   });
   return cached;
@@ -83,9 +87,8 @@ export async function getDashboard(): Promise<DashboardState> {
   if (!client) return { state: "unconfigured" };
 
   try {
-    // Fungsi SQL yang sama dengan skema di db/; hanya jalur panggilannya
-    // berupa SELECT biasa, bukan RPC milik vendor.
-    // yang berubah dari RPC menjadi SELECT biasa.
+    // Fungsi SQL yang sama dengan skema di database/; jalur panggilannya SELECT
+    // biasa, bukan RPC milik vendor.
     const rows = await client<{ d: DashboardData }[]>`
       select dashboard_summary(${localDate()}) as d
     `;
