@@ -180,17 +180,17 @@ installer: `npm run desktop:dist`. Fase 8 menambahkan:
 - [x] Notch always-on-top tanpa bingkai (jendela 520×132 memuat `/today` + notch bar web)
 - [x] Tray (buka/capture/notch/autostart/keluar), autostart, updater (`electron-updater`)
 - [x] Hotkey global `Alt+Space` (notch + modal quick-capture; tanpa UI remap — bentrok PowerToys diserahkan ke pengguna)
-- [ ] Dikte ke aplikasi aktif (clipboard + paste) — dikte di dalam jendela sudah ada (Fase 3); tempel lintas aplikasi belum
+- [x] Dikte ke aplikasi aktif: panel `/dictation` + hotkey `Ctrl+Alt+D`; hasil disalin main process ke clipboard untuk ditempel (`Ctrl+V`) — tanpa synthetic keystroke
 - [x] Widget mini ala Rainmeter = jendela notch di atas
-- [ ] Pelacakan waktu aplikasi (batas sosial media) — belum (butuh native helper)
+- [x] Pelacakan waktu aplikasi: sampel jendela terdepan 15 dtk → `app-usage.json` lokal + submenu tray (tidak dikirim ke server)
 - [ ] OpenJarvis sebagai companion opsional — tidak dibundel; dicatat sebagai opsional
 
 **Capacitor (Android)**
 
 - [x] Wrapper web yang sudah online (proyek `mobile/android/` ter-generate, server.url di config)
-- [x] Widget home screen: hari ini + habit + centang dari widget (RemoteViews + endpoint bertoken; Glance menyusul)
-- [x] Notifikasi lokal (plugin LocalNotifications terpasang; pengingat solat utama tetap via web/PWA)
-- [x] APK sideload terverifikasi: `assembleDebug` sukses (Temurin JDK 21), ±3,9 MB, tanpa Play Store
+- [x] Widget home screen: hari ini + habit + centang dari widget (**Jetpack Glance** + endpoint bertoken; terverifikasi ada di APK)
+- [x] Notifikasi lokal (plugin LocalNotifications terpasang; panel solat menjadwalkan notifikasi lokal saat native)
+- [x] APK sideload terverifikasi: `assembleDebug` sukses (Temurin JDK 21), ±6,6 MB dengan Glance, tanpa Play Store
 
 **iOS:** PWA + push. Widget native menunggu macOS.
 
