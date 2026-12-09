@@ -4,6 +4,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
 const PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
+  "/api/keepalive",
   "/manifest.webmanifest",
   "/icon.svg",
   "/robots.txt",
