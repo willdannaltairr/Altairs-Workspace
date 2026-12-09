@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai**, **Fase 6 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -136,13 +136,13 @@ muncul di "Lanjutkan".
 
 ## Fase 6 — Jarvis / Copilot
 
-- Chat streaming dengan `ai` SDK + endpoint OpenAI-compatible
-- Tool: buat task, centang habit, catat pengeluaran, cari/buat catatan, ringkas hari, mulai timer
-- Konteks harian otomatis (ringkasan, bukan seluruh database)
-- Memori: ringkasan + `ai_memories`, bisa dihapus
-- Suara: STT dan TTS, push-to-talk
-- Key AI di Settings, terenkripsi AES-256-GCM
-- Audit `ai_tool_runs` untuk setiap perubahan data
+- [x] Chat streaming (SSE) + endpoint OpenAI-compatible (loop tool-calling manual, maks 4 ronde)
+- [x] Tool: buat task, centang habit, catat pengeluaran, cari/buat catatan, ringkas hari, mulai timer/fokus
+- [x] Konteks harian otomatis (dashboard_summary ringkas + personality aktif + 10 memori teratas)
+- [x] Memori: `ai_memories`, bisa ditambah/dihapus dari `/jarvis`
+- [x] Suara: STT (Web Speech / fallback server) dan TTS (speechSynthesis) di panel chat
+- [x] Key AI di Settings, terenkripsi AES-256-GCM (`app_settings`), env tetap didahulukan
+- [x] Audit `ai_tool_runs` untuk setiap pemanggilan tool (termasuk yang gagal)
 
 **Kriteria selesai:** "catat pengeluaran 35 ribu makan siang" menghasilkan transaksi yang benar;
 "bagaimana hariku?" menjawab dengan data hari itu.
