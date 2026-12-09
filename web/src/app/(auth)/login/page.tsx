@@ -43,7 +43,9 @@ export default async function LoginPage() {
         .login-shell {
           min-height: 100dvh;
           display: grid;
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
+          max-width: 100%;
+          overflow-x: hidden;
         }
         .login-aside {
           display: none;
@@ -56,10 +58,12 @@ export default async function LoginPage() {
         }
         .login-card {
           width: 100%;
+          min-width: 0;
           max-width: 420px;
           display: grid;
           gap: var(--space-6);
         }
+        .login-card .field { min-width: 0; max-width: 100%; box-sizing: border-box; }
         .login-title {
           font-size: var(--text-2xl);
           margin-top: var(--space-2);
