@@ -22,6 +22,9 @@ const notoJp = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
+  // Tanpa ini Next menebak dari header request; tautan absolut (OG, manifest)
+  // bisa salah di balik proxy. Diisi NEXT_PUBLIC_APP_URL saat deploy.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: {
     default: "Altair's Workspace",
     template: "%s · Altair's Workspace",

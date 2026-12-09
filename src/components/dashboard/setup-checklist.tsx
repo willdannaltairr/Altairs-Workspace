@@ -3,8 +3,8 @@ import { AlertTriangle, ArrowRight, CircleCheck } from "lucide-react";
 
 const STEPS = [
   {
-    title: "Buat layanan PostgreSQL di Aiven",
-    detail: "Free plan, region Singapore. Salin Service URI (sudah memuat ?sslmode=require).",
+    title: "Buat project PostgreSQL di Supabase",
+    detail: "Plan Free, region Singapore. Connect → Session pooler (port 5432) — bukan host db.* yang IPv6-saja.",
   },
   {
     title: "Isi .env.local",

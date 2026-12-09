@@ -12,9 +12,9 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
     items: [
       {
         key: "DATABASE_URL",
-        label: "Service URI",
+        label: "Connection string",
         required: true,
-        hint: "Aiven → Overview → Connection information (wajib ?sslmode=require)",
+        hint: "Supabase → Connect → Session pooler (port 5432, wajib ?sslmode=require)",
       },
     ],
   },
@@ -26,15 +26,19 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
       {
         key: "SETTINGS_ENCRYPTION_KEY",
         label: "Kunci enkripsi",
-        required: true,
-        hint: "Untuk key AI di database",
+        required: false,
+        hint: "Dipakai fase 5 untuk mengenkripsi key AI di database",
       },
     ],
   },
   {
     title: "Media & gambar",
     items: [
-      { key: "CLOUDINARY_CLOUD_NAME", label: "Cloudinary cloud", required: false, hint: "Gambar catatan & showcase" },
+      { key: "B2_KEY_ID", label: "B2 key ID", required: false, hint: "Application key Backblaze" },
+      { key: "B2_APPLICATION_KEY", label: "B2 application key", required: false, hint: "Hanya tampil sekali saat dibuat" },
+      { key: "B2_BUCKET_NAME", label: "Bucket B2", required: false, hint: "Bucket private" },
+      { key: "B2_REGION", label: "Region B2", required: false, hint: "mis. us-east-005" },
+      { key: "B2_ENDPOINT", label: "Endpoint B2", required: false, hint: "https://s3.<region>.backblazeb2.com" },
       { key: "MEDIA_API_URL", label: "media-api URL", required: false, hint: "Service Consumet di Render" },
       { key: "MEDIA_API_TOKEN", label: "media-api token", required: false, hint: "Shared secret" },
     ],
@@ -44,7 +48,7 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
     items: [
       { key: "VAPID_PUBLIC_KEY", label: "VAPID public", required: false, hint: "npm run secrets -- --vapid" },
       { key: "VAPID_PRIVATE_KEY", label: "VAPID private", required: false, hint: "Jangan dibagikan" },
-      { key: "CRON_SECRET", label: "Cron secret", required: false, hint: "Penjadwal eksternal memanggil /api/cron" },
+      { key: "CRON_SECRET", label: "Cron secret", required: false, hint: "Dipakai /api/keepalive; /api/cron/dispatch menyusul di fase 7" },
     ],
   },
 ];
@@ -81,7 +85,7 @@ export default function SettingsPage() {
             <p className="notice-title">{requiredMissing.length} kunci wajib belum diisi</p>
             <p className="muted notice-body">
               Jalankan <code>npm run setup</code> di folder project, lalu isi <code>DATABASE_URL</code>{" "}
-              dari konsol Aiven. Petunjuk lengkap ada di <code>docs/panduan-dev.md</code>.
+              dari dialog Connect Supabase. Petunjuk lengkap ada di <code>docs/panduan-dev.md</code>.
             </p>
           </div>
         </div>
