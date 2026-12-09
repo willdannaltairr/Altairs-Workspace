@@ -15,7 +15,14 @@ push → mobile.
 
 ## 2. Web (Vercel Hobby)
 
-1. Import repo `Altairs-Workspace`, root directory **`web/`**.
+> **Jalur agent (disarankan):** pemilik cukup (1) buat akun vercel.com,
+> (2) buat token di *Settings → Tokens*, (3) tulis `VERCEL_TOKEN=…` di
+> `web/.env.local`. Setelah itu agent menjalankan `npm run deploy:vercel`
+> dari `web/` — skrip menautkan project `altairs-workspace`, memasang semua
+> env produksi dari `.env.local` (region `icn1` Seoul via `web/vercel.json`),
+> lalu deploy produksi. Nilai token/env tidak pernah dicetak.
+
+Cara manual (setara):
 2. Environment Variables produksi (nilai dari `web/.env.local`):
    `DATABASE_URL`, `AUTH_SECRET`, `APP_PASSWORD_HASH`, `SETTINGS_ENCRYPTION_KEY`,
    `NEXT_PUBLIC_APP_URL` (domain Vercel), `CRON_SECRET`, `MEDIA_API_URL`,

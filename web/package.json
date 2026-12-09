@@ -12,6 +12,7 @@
     "secrets": "node scripts/generate-secrets.mjs",
     "check:sql": "node scripts/check-sql.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/run-migrations.mjs",
+    "deploy:vercel": "node scripts/deploy-vercel.mjs",
     "storage:check": "node --env-file-if-exists=.env.local --import tsx --test tests/storage.test.ts",
     "icons": "node scripts/make-icons.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
