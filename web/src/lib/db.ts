@@ -87,10 +87,25 @@ export async function getDashboard(): Promise<DashboardState> {
   if (!client) return { state: "unconfigured" };
 
   try {
+    // "Hari ini" mengikuti zona waktu profil bila sudah diisi; gagal membaca
+    // profil (mis. seed lama) tidak boleh menggagalkan dashboard.
+    let timeZone = "Asia/Jakarta";
+    try {
+      const zoneRows = await client<{ timezone: string }[]>`select timezone from profiles where id = true`;
+      if (zoneRows[0]?.timezone) timeZone = zoneRows[0].timezone;
+    } catch {
+      // Pakai default di bawah.
+    }
+    let date: string;
+    try {
+      date = localDate(timeZone);
+    } catch {
+      date = localDate();
+    }
     // Fungsi SQL yang sama dengan skema di database/; jalur panggilannya SELECT
     // biasa, bukan RPC milik vendor.
     const rows = await client<{ d: DashboardData }[]>`
-      select dashboard_summary(${localDate()}) as d
+      select dashboard_summary(${date}) as d
     `;
     return { state: "ready", data: rows[0].d };
   } catch (error) {

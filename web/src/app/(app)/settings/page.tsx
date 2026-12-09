@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle, CircleCheck, ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { getProfile } from "@/lib/profile";
+import { ProfileForm } from "@/components/settings/profile-form";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -56,6 +58,7 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
 
 export default async function SettingsPage() {
   const t = await getTranslations("settings");
+  const profileState = await getProfile();
   const status = GROUPS.map((group) => ({
     ...group,
     items: group.items.map((item) => ({ ...item, set: Boolean(process.env[item.key]) })),
@@ -97,6 +100,7 @@ export default async function SettingsPage() {
       )}
 
       <section className="settings-grid">
+        <ProfileForm initial={profileState.profile} dbAvailable={profileState.state === "ready"} />
         {status.map((group) => (
           <article key={group.title} className="settings-card">
             <h2 className="settings-card-title">{group.title}</h2>
