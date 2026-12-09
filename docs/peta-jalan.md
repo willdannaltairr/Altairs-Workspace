@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, Fase 2 menunggu giliran (dan koneksi database oleh pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -62,15 +62,15 @@ SQL — form dan dashboard dibuat graceful selama itu)
 
 **Tujuan:** semua yang terjadi harian bisa dicatat dalam hitungan detik.
 
-- Habit build/quit, metrik boolean/count/menit, streak, centang cepat
-- Rutinitas harian/mingguan/bulanan dengan RRULE (contoh: cukur jenggot tiap Minggu)
-- Task dengan jadwal, prioritas, energi, estimasi; timer fokus
-- Batas keras (limit/minimum) + log + persentase kepatuhan 7 hari
-- Jurnal harian + rating 7 domain
-- Kalender bulan/minggu/agenda yang menggabungkan task, rutinitas, event
-- XP, level, reward dengan gerbang disiplin
-- `refresh_daily_snapshot` dipanggil dari `/api/cron/dispatch` (fase 7), bukan `pg_cron`
-- Kutipan harian dari database
+- [x] Habit build/quit, metrik boolean/count/menit, streak, centang cepat (`toggle_habit` + XP idempoten di SQL)
+- [x] Rutinitas harian/mingguan/bulanan dengan RRULE sederhana (FREQ/INTERVAL/BYDAY/BYMONTHDAY)
+- [x] Task dengan jadwal, prioritas, energi, estimasi; timer fokus mencatat `focus_sessions`
+- [x] Batas keras (limit/minimum) + log + kepatuhan 7 hari dari log
+- [x] Jurnal harian + rating 7 domain (mood, energi, syukur, kemenangan, pelajaran, rencana besok)
+- [x] Kalender bulan/minggu/agenda yang menggabungkan task, rutinitas, event, dan penanda jurnal
+- [x] XP, level, reward dengan gerbang disiplin (`claim_reward` di SQL; alasan tampil apa adanya)
+- [x] `refresh_daily_snapshot` dipanggil dari `POST /api/cron/dispatch` ber-`CRON_SECRET` (kerangka; push menyusul fase 7), bukan `pg_cron`
+- [x] Kutipan harian dari database (dashboard + `/today`)
 
 **Kriteria selesai:** satu hari penuh bisa dijalani dari aplikasi tanpa membuka spreadsheet;
 centang habit menaikkan XP sekali saja; reward ditolak saat disiplin belum cukup.
