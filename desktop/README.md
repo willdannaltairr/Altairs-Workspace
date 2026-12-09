@@ -67,17 +67,33 @@ merusak pemuatan. Bila server mati, hasilnya `SMOKE_FAIL` dengan kode keluar buk
 `preload.js` hanya mengekspos `window.altairDesktop = { isDesktop, platform }`. Tidak ada
 jembatan IPC, tidak ada akses shell.
 
-## Yang belum ada (fase 8 lanjutan)
+## Yang sudah ada (fase 8)
 
-- **Hotkey global** (`Alt+Space`) untuk memunculkan jendela dari aplikasi mana pun. Perlu
-  `globalShortcut` + UI remap karena `Alt+Space` bentrok dengan PowerToys Run, dan karena
-  hotkey global akan menelan `Alt+Space` yang sekarang dipakai command palette di web.
-- **Notch always-on-top** (timer, lagu, task berikutnya) di jendela transparan tanpa bingkai.
-- **Tray**, autostart, dan updater bertanda tangan.
-- **Dikte ke aplikasi aktif**: rekam dari hotkey, transkripsi, tempel ke jendela fokus.
-- **Pelacakan waktu aplikasi** untuk menegakkan batas sosial media.
+- **Tray** di baki sistem: buka aplikasi, quick capture, tampil/sembunyi notch,
+  "Mulai saat login" (autostart), keluar.
+- **Notch always-on-top**: jendela tanpa bingkai 520×132 di tengah atas layar
+  memuat `/today` (di sanalah notch bar web — timer, task berikutnya — tampil).
+  Buka/tutup dari tray atau hotkey.
+- **Hotkey global `Alt+Space`** (`globalShortcut`): membuka notch dari aplikasi
+  mana pun, memfokuskan jendela utama, dan mengirim event yang membuka modal
+  quick-capture di web. Bila bentrok (mis. PowerToys Run), hotkey gagal-daftar
+  dengan peringatan di konsol — Alt+Space di dalam jendela tetap jalan.
+- **Updater**: `electron-updater` memeriksa feed yang disetel di
+  `electron-builder.yml` (`publish`) pada build terpasang; unduh di latar lalu
+  pasang saat aplikasi keluar. Tanpa feed yang valid, tidak terjadi apa-apa.
 
-Semua itu memakai jalur API web yang sama agar tetap satu sumber kebenaran.
+## Yang belum ada / batas jujur
+
+- **Dikte ke aplikasi aktif** (rekam → transkripsi → tempel ke jendela lain) belum
+  ada: dikte yang tersedia adalah dikte di dalam jendela aplikasi (tombol mikrofon
+  di editor/quick-capture, Web Speech API). Clipboard-paste lintas aplikasi butuh
+  izin aksesibilitas tambahan dan sengaja tidak dipasang diam-diam.
+- **Pelacakan waktu aplikasi** untuk menegakkan batas sosial media belum ada
+  (butuh polling jendela aktif lewat native helper).
+- **OpenJarvis** (runtime Python + Ollama lokal) hanya companion opsional dan
+  tidak berjalan di Vercel; tidak dibundel ke shell ini.
+- Notch adalah jendela biasa (bukan transparan penuh): isinya halaman `/today`
+  yang memang menampilkan notch bar web di puncaknya.
 
 ## Yang tidak akan dilakukan di sini
 

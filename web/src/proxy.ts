@@ -9,6 +9,9 @@ const PUBLIC_PATHS = new Set([
   "/icon.svg",
   "/robots.txt",
   "/sw.js",
+  // Widget Android memakai token perangkat, bukan cookie sesi browser.
+  "/api/widget/today",
+  "/api/widget/toggle-habit",
 ]);
 
 /**
