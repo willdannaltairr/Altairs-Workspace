@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-07: **Fase 0 selesai**, Fase 1 sedang berjalan.
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, Fase 2 menunggu giliran (dan koneksi database oleh pemilik).
 
 ---
 
@@ -44,15 +44,17 @@ memakai env dan tema memakai cookie.
 - [x] Lima taste + mode gelap/terang, tanpa kedipan
 - [x] Dashboard: level, kutipan, radar 7 domain, habit, task, batas, uang, media, proyek
 - [x] Halaman `/tastes` fungsional, `/settings` menampilkan status env
-- [ ] i18n `next-intl` empat bahasa (en/id/ja/ru) — struktur pesan disiapkan
-- [ ] `BalanceOrb` 3D per taste + fallback SVG + tombol hemat daya
-- [ ] Notch bar in-app (timer, lagu, task berikutnya)
-- [ ] Form profil (nama, zona waktu, target tidur, jumlah makan, target air)
-- [ ] Widget dashboard yang bisa diatur urutannya
+- [x] i18n `next-intl` empat bahasa (en/id/ja/ru) — cookie `altair-locale`, tanpa prefix URL;
+      diterapkan ke shell, login, dashboard, settings, tastes, dan placeholder
+- [x] `BalanceOrb` 3D per taste + fallback SVG + tombol hemat daya (three/fiber/drei, lazy)
+- [x] Notch bar in-app (timer fokus 25m, task berikutnya, media dilanjutkan via `/api/notch`)
+- [x] Form profil (nama, zona waktu, target tidur, jumlah makan, target air) di `/settings`
+- [x] Widget dashboard yang bisa diatur urutannya (persist `localStorage`)
 
 **Kriteria selesai:** login salah/benar berperilaku benar; tema dan mode bertahan setelah reload
 tanpa kedip; dashboard menampilkan data nyata dari PostgreSQL; tidak ada horizontal scroll di
-375 px.
+375 px. ✔ (kecuali "data nyata": menunggu pemilik mengisi `DATABASE_URL` dan menjalankan
+SQL — form dan dashboard dibuat graceful selama itu)
 
 ---
 
