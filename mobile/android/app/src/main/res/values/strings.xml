@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Altair\'s Workspace</string>
+    <string name="title_activity_main">Altair\'s Workspace</string>
+    <string name="package_name">app.altair.workspace</string>
+    <string name="custom_url_scheme">app.altair.workspace</string>
+    <string name="widget_description">Habit dan task hari ini</string>
+</resources>

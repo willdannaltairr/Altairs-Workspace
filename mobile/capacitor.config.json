@@ -1,0 +1,15 @@
+{
+  "appId": "app.altair.workspace",
+  "appName": "Altair's Workspace",
+  "webDir": "www",
+  "server": {
+    "url": "http://localhost:3000",
+    "cleartext": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#e0b15c"
+    }
+  }
+}
