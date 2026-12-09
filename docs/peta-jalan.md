@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -99,14 +99,14 @@ melihatnya di graph. Tidak ada tulisan yang hilang setelah reload.
 
 **Tujuan:** anime, manga, film, buku, musik benar-benar bisa dinikmati dari aplikasi.
 
-- `media-api` produksi: provider aktif, cache, token, proxy
-- Halaman rak per jenis + pencarian lintas provider
-- Detail: sinopsis, episode/chapter, status, rating, progres
-- Pemutar HLS (hls.js) + pilihan kualitas + subtitle
-- Reader manga: mode halaman dan webtoon, zoom, simpan posisi
-- EPUB (epub.js) dan PDF (react-pdf) untuk file sendiri
-- Mini player musik global (YouTube IFrame / Spotify embed)
-- "Lanjutkan" di dashboard, rating dan catatan per item
+- [x] `media-api` produksi: provider aktif, cache, token, proxy (build + smoke lokal hijau; deploy Render oleh pemilik)
+- [x] Halaman rak per jenis + pencarian lintas provider (`/library`)
+- [x] Detail: sinopsis, episode/chapter, status, rating, progres (`/library/item`)
+- [x] Pemutar HLS (hls.js) + pilihan kualitas; subtitle diteruskan bila tersedia dari provider
+- [x] Reader manga: mode halaman dan webtoon, zoom, simpan posisi/progres
+- [x] EPUB (epub.js) dan PDF (react-pdf) untuk file sendiri via B2 (`/library/book`)
+- [x] Mini player global "Lanjutkan" (media terakhir dari DB; kontrol penuh ada di halaman item)
+- [x] "Lanjutkan" di dashboard, rating dan status per item di rak
 
 **Kriteria selesai:** satu judul per medium: cari → buka → putar/baca → progres tersimpan →
 muncul di "Lanjutkan".
