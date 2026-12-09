@@ -9,7 +9,7 @@
 | Git | any | repo dibuat per project, bukan di folder home |
 | pgAdmin | any | untuk mengelola database sendiri |
 
-Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, Aiven CLI, Android Studio. Android Studio +
+Tidak dibutuhkan untuk Fase 0–7: Docker, WSL, Rust, CLI Supabase, Android Studio. Android Studio +
 JDK baru diperlukan di Fase 8 untuk Capacitor. Shell desktop memakai Electron dan hanya butuh
 Node — tidak ada toolchain native yang perlu dipasang.
 
@@ -45,28 +45,33 @@ npm run setup -- --rotate-password "password-baru"
 
 ---
 
-## PostgreSQL (Aiven)
+## PostgreSQL (Supabase)
 
-Aplikasi memakai PostgreSQL biasa lewat driver `postgres`. Tidak ada SDK vendor, tidak ada
-langkah tambahan selain menyediakan database dan menjalankan SQL.
+Aplikasi memakai PostgreSQL biasa lewat driver `postgres`. Supabase di sini **hanya host
+database** (disebut "Mode 2"): tidak ada `@supabase/supabase-js`, tidak ada Supabase Auth,
+Storage, Realtime, atau Data API. Yang dibutuhkan cuma satu connection string.
 
-### Membuat layanan
+### Membuat project
 
-1. [console.aiven.io](https://console.aiven.io) → Create service → **PostgreSQL** → plan **Free**.
-2. Region: **Singapore** — paling dekat ke Indonesia.
-3. Setelah layanan siap, buka **Overview → Connection information**:
-   - **Service URI** — tempel utuh ke `DATABASE_URL`. Sudah memuat `?sslmode=require`.
-   - **Host / port / user / password** — dipakai pgAdmin, bukan aplikasi.
-4. Layanan Free **mati otomatis setelah lama tidak aktif**. Bangunkan dari konsol; data tetap ada.
+1. [supabase.com/dashboard](https://supabase.com/dashboard) → New project → plan **Free**.
+2. Region: **Southeast Asia (Singapore)** — paling dekat ke Indonesia.
+3. Buka **Connect** di bagian atas halaman project.
+4. Pilih **Session pooler** (port `5432`), salin string-nya, ganti
+   `[YOUR-DATABASE-PASSWORD]` dengan password database yang kamu buat saat membuat project.
+5. Tempel utuh ke `DATABASE_URL`. String pooler sudah memuat `?sslmode=require`.
 
-Pastikan `DATABASE_URL` memuat `sslmode=require`. Aiven menolak koneksi tanpa TLS.
+> **Jangan memakai host `db.<ref>.supabase.co`.** Host itu hanya punya record IPv6 (AAAA),
+> sehingga tidak bisa dijangkau Vercel maupun banyak jaringan IPv4. Session pooler IPv4 di
+> semua paket dan mendukung prepared statement; transaction pooler (port 6543) tidak, dan
+> `postgres.js` memakai pipelining yang bisa menggantung di sana.
 
 ### Menjalankan migrasi
 
 **pgAdmin (cara yang kamu sukai)**
 
-1. Buat connection baru: host dari Connection information, port `25060` (atau yang tertera),
-   database `defaultdb`, user `avnadmin`, password dari konsol, SSL **Require**.
+1. Buat connection baru. Isi dari dialog Connect → **Session pooler**:
+   host `aws-<n>-<region>.pooler.supabase.com`, port `5432`,
+   user `postgres.<project-ref>`, password database, database `postgres`, SSL **Require**.
 2. Buka Query Tool, jalankan `db/migrations/0001_foundation.sql`, lalu `0002` … `0017` berurutan.
 3. Lanjutkan semua file di `db/seed/` (0001 → 0007).
 
@@ -78,7 +83,18 @@ for f in db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
 Migrasi tidak memakai perintah khusus Supabase. Satu-satunya blok yang sadar vendor adalah
-`0017_lockdown`, dan itu menjadi no-op di Postgres biasa.
+`0017_lockdown`, yang mencabut akses role `anon`/`authenticated`/`service_role` bila role itu
+ada (di Supabase ketiganya ada) dan menjadi no-op di Postgres biasa.
+
+### Menjaga project Free tetap hidup
+
+Supabase Free mem-pause project setelah ~7 hari tanpa aktivitas. Tidak ada backup otomatis.
+Karena itu:
+
+- cron-job.org memanggil `GET /api/keepalive` tiap **1–3 hari**. Endpoint ini berjalan di luar
+  sesi dan hanya menjalankan `select 1`.
+- Lakukan `pg_dump` berkala lewat pgAdmin, simpan di luar Supabase.
+- Setelah project di-pause, buka dashboard untuk membangunkan; data tidak hilang.
 
 ### Urutan dan isi migrasi
 
@@ -155,7 +171,8 @@ Rute:
 | `/` | Dashboard |
 | `/tastes` | Pemilih tema |
 | `/settings` | Status environment |
-| `/api/health/db` | Pemeriksaan database |
+| `/api/health/db` | Pemeriksaan database (butuh sesi) |
+| `/api/keepalive` | Denyut ber-token untuk penjadwal (`CRON_SECRET`) |
 
 Perintah verifikasi:
 
@@ -164,6 +181,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run check:sql
+npm run storage:check     # uji unggah/baca/hapus nyata ke bucket B2
 npm run build
 ```
 
@@ -176,14 +194,16 @@ npm run build
 3. Framework terdeteksi otomatis: Next.js. Root directory: akar repo.
 4. Isi Environment Variables (Production dan Preview):
    - `NEXT_PUBLIC_APP_URL` = `https://<project>.vercel.app`
-   - `DATABASE_URL` (Service URI Aiven, wajib `?sslmode=require`)
+   - `DATABASE_URL` (Session pooler Supabase, port 5432, wajib `?sslmode=require`)
    - `AUTH_SECRET`, `APP_PASSWORD_HASH`, `SETTINGS_ENCRYPTION_KEY`
    - `CRON_SECRET`, `MEDIA_API_TOKEN`, `MEDIA_API_URL`
-   - `CLOUDINARY_*`, `VAPID_*` (saat fiturnya dipakai)
+   - `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION`, `B2_ENDPOINT`
+   - `VAPID_*` (saat fiturnya dipakai)
 5. Deploy. Buka domain, login dengan password yang dibuat lewat `npm run setup`.
 6. Setelah domain final, perbarui `NEXT_PUBLIC_APP_URL` agar tautan absolut benar.
 
-**Jangan** memasang `DATABASE_URL` sebagai variabel `NEXT_PUBLIC_*`.
+**Jangan** memasang `DATABASE_URL` sebagai variabel `NEXT_PUBLIC_*`, dan jangan menambahkan
+`NEXT_PUBLIC_SUPABASE_*` — aplikasi ini tidak memakai Supabase SDK maupun Data API.
 
 ---
 
@@ -207,14 +227,34 @@ Detail kontrak dan keamanan: [`media-api/README.md`](../media-api/README.md).
 
 ---
 
-## Cloudinary
+## Backblaze B2 (aset gambar)
 
-1. Daftar di cloudinary.com (Free: 25 kredit/bulan ≈ 25 GB storage **atau** 25 GB bandwidth
-   **atau** 25.000 transformasi — kredit dibagi antar-layanan).
-2. Dashboard → Product Environment Credentials: salin cloud name, API key, API secret.
-3. Isi ke `.env.local`.
+1. Buat bucket **private** di [secure.backblaze.com](https://secure.backblaze.com/b2_buckets.htm).
+   Free: 10 GB storage + 1 GB unduhan/hari.
+2. Application Keys → Add a New Application Key. Batasi ke bucket itu dan cukup beri
+   `listFiles`, `readFiles`, `writeFiles`, `deleteFiles` — bukan key administratif.
+3. Isi `.env.local`:
 
-Gambar diunggah dari server (bukan langsung dari browser) agar API secret tidak bocor.
+   | Variabel | Nilai |
+   |---|---|
+   | `B2_KEY_ID` | `keyID` dari halaman Application Keys |
+   | `B2_APPLICATION_KEY` | `applicationKey` (hanya tampil sekali) |
+   | `B2_BUCKET_NAME` | nama bucket, mis. `Altairs-Workspace` |
+   | `B2_REGION` | region bucket, mis. `us-east-005` |
+   | `B2_ENDPOINT` | `https://s3.<region>.backblazeb2.com` |
+
+4. Uji tanpa membuka aplikasi:
+
+   ```bash
+   npm run storage:check
+   ```
+
+   Perintah ini memuat `.env.local`, mengunggah PNG kecil, membacanya kembali lewat URL
+   bertanda tangan, lalu menghapusnya. Semua langkah harus lulus.
+
+Kredensial hanya dibaca server (`src/lib/storage.ts`). Bucket tetap private; browser menerima
+pengalihan ke URL bertanda tangan 5 menit. CORS tidak diperlukan selama berkas disajikan lewat
+`<img src>` dan bukan `fetch()` lintas origin.
 
 ---
 
@@ -236,11 +276,15 @@ Salin pasangan kunci ke Environment Variables. `VAPID_SUBJECT` diisi `mailto:` a
 | Login selalu "Password salah" | Hash rusak karena `$` di-expand `.env`, atau format lama | `npm run setup -- --rotate-password` (format baru memakai `:`) |
 | Dashboard "Database belum tersambung" | `DATABASE_URL` kosong atau salah | Isi `.env.local`, restart dev |
 | Gagal koneksi `no pg_hba.conf entry` / `SSL required` | URL tanpa `?sslmode=require` | Tambahkan parameter itu |
-| Gagal koneksi `too many connections` | Pool terlalu besar untuk paket Free | Biarkan `max: 3` di `src/lib/db.ts` |
+| `getaddrinfo ENOTFOUND` / connect timeout ke `db.*.supabase.co` | Host direct Supabase IPv6-saja | Ganti ke Session pooler (port 5432) |
+| `too many connections` | Pool terlalu besar untuk paket Free | Biarkan `max: 1` di `src/lib/db.ts` |
 | `/api/health/db` sebagian false | Migrasi belum lengkap | Jalankan ulang migrasi yang tertinggal |
 | Build gagal `LayoutProps` | Memakai tipe global Next 16 di TypeScript versi lain | Gunakan `{ children }: { children: React.ReactNode }` |
 | Font taste tidak muncul | Font dimuat saat taste dipilih | Tunggu satu detik; cek tab Network |
-| Layanan Aiven tertidur | Free plan, lama tanpa aktivitas | Bangunkan dari konsol Aiven |
+| Project Supabase ter-pause | Free plan, ~7 hari tanpa aktivitas | Bangunkan dari dashboard; pasang cron `/api/keepalive` |
+| Unggah gambar 503 | `B2_*` kosong | Isi 5 kunci B2, restart dev |
+| Unggah gambar 411 | Klien tidak mengirim `Content-Length` | Kirim multipart biasa; badan chunked ditolak |
+| Unggah gambar 502 | Kredensial/endpoint B2 salah | Jalankan `npm run storage:check` |
 | Media 502 | Penyedia memblokir IP atau mati | Ganti provider di `media-api/src/providers.ts` |
 
 ---

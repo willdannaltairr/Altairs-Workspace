@@ -10,11 +10,11 @@
                 │ DATABASE_URL (server-only)     │ fetch server-side
                 ▼                               ▼
 ┌──────────────────────────────┐   ┌───────────────────────────────────┐
-│  PostgreSQL milik sendiri    │   │  media-api (Express + Consumet)   │
-│  Aiven Free (Singapore)      │   │  Render free web service          │
-│  pg_cron untuk tugas DB      │   │  cache + token + proxy m3u8/gambar│
+│  PostgreSQL (Supabase Free)  │   │  media-api (Express + Consumet)   │
+│  Singapore — host saja       │   │  Render free web service          │
+│  tanpa SDK/Auth/RLS vendor   │   │  cache + token + proxy m3u8/gambar│
 └───────────────┬──────────────┘   └───────────────────────────────────┘
-                │ pg_cron → SQL lokal (snapshot harian)
+                │ SQL standar saja (tanpa pg_cron/pg_net)
                 ▼
 ┌──────────────────────────────┐
 │  Penjadwal eksternal         │  → POST /api/cron/dispatch
@@ -44,10 +44,14 @@ Aplikasi memakai **PostgreSQL biasa** lewat driver `postgres` (satu `DATABASE_UR
 SDK database, tidak ada REST API milik vendor, tidak ada ORM. Konsekuensinya disengaja:
 
 - Seluruh skema adalah SQL di `db/migrations/` — bisa dibaca, dijalankan lewat pgAdmin, dan
-  dipindah ke host mana pun (Aiven, Neon, Railway, Postgres lokal) tanpa mengubah kode.
+  dipindah ke host mana pun (Supabase, Neon, Railway, Postgres lokal) tanpa mengubah kode.
 - Tidak ada fitur vendor yang perlu diemulasi: tidak ada RLS yang harus dipelihara, tidak ada
   `rpc()`, tidak ada Storage. Yang dipakai hanya fitur standar PostgreSQL (`jsonb`, enum,
-  PL/pgSQL, `pg_cron`).
+  PL/pgSQL).
+- **Supabase dipakai sebagai host saja (Mode 2).** `@supabase/supabase-js`, Supabase Auth,
+  Storage, Realtime, dan Data API tidak dipakai; `NEXT_PUBLIC_SUPABASE_*` tidak diperlukan.
+  Bukti bahwa ini bukan penguncian: database yang sama pernah dipindah ke Aiven lalu kembali
+  ke Supabase hanya dengan mengganti `DATABASE_URL`, tanpa menyentuh skema maupun query.
 - Satu-satunya gerbang keamanan adalah sesi aplikasi. Database hanya menerima sambungan dari
   server dengan kredensial di `DATABASE_URL`.
 
@@ -57,14 +61,17 @@ Tidak ada pendaftaran, tidak ada user kedua, tidak ada reset lewat email. Passwo
 di-hash dengan scrypt; sesi adalah JWT HS256 (30 hari) di cookie HttpOnly. Tidak ada lapisan
 autentikasi pihak ketiga yang perlu dikonfigurasi.
 
-### Penjadwalan: `pg_cron` untuk SQL, penjadwal eksternal untuk HTTP
+### Penjadwalan: penjadwal eksternal, bukan `pg_cron`
 
-`pg_cron` tersedia di Aiven, tetapi `pg_net` (pemanggil HTTP dari dalam database) **tidak**.
-Karena itu dibagi:
+Supabase Free mem-pause project setelah ~7 hari tanpa aktivitas, dan `pg_cron` di dalam
+database tidak bisa mencegah itu. Karena itu **semua** jadwal lewat HTTP dari luar:
 
-- `pg_cron` menjalankan tugas yang murni SQL di dalam database (mis. `refresh_daily_snapshot`).
-- Pengiriman Web Push membutuhkan HTTP, jadi dipicu penjadwal eksternal gratis
-  (cron-job.org) yang memanggil `POST /api/cron/dispatch` dengan `CRON_SECRET`.
+- cron-job.org memanggil `POST /api/cron/dispatch` (per menit) dengan `CRON_SECRET` untuk
+  pengingat dan Web Push.
+- Panggilan ringan ke `GET /api/keepalive` tiap 1–3 hari menjalankan `select 1` supaya
+  project tidak dianggap menganggur. Endpoint ini publik tapi ber-token dan tidak
+  mengembalikan data apa pun.
+- `refresh_daily_snapshot` dipanggil dari jalur yang sama, bukan dari `pg_cron`.
 
 Vercel Cron tetap bisa dipakai untuk tugas harian, tetapi presisi Hobby hanya ±59 menit.
 
@@ -83,13 +90,21 @@ GET  /proxy?url=&token=        → stream/gambar yang di-proksi
 
 Mengganti penyedia = mengganti implementasi di `media-api`, bukan UI.
 
-### Gambar di Cloudinary, file besar tidak di database
+### Gambar di Backblaze B2, file besar tidak di database
 
-Aiven Free memberi **1 GB** untuk seluruh database. Karena itu:
+Supabase Free memberi **500 MB** untuk database. Karena itu:
 
-- gambar catatan, screenshot showcase, tekstur taste → **Cloudinary**
-- EPUB/PDF milik sendiri → Cloudinary (raw upload) atau tautan eksternal
+- gambar catatan, screenshot showcase, tekstur taste → **Backblaze B2** (bucket private)
+- EPUB/PDF milik sendiri → B2 dengan prefiks terpisah, atau tautan eksternal
 - film, anime, musik → **tidak disimpan**, hanya referensi putar dari media-api/embed
+
+Alurnya: `POST /api/storage/upload` (wajib sesi) → `sharp` mengubah ke WebP 2000 px + thumbnail
+480 px → dua objek ditulis ke B2 → balasan `{ key, thumbKey, width, height, bytes }`. Browser
+tidak pernah memegang kredensial: `GET /api/storage/file?key=…` mengalihkan ke URL bertanda
+tangan berumur 5 menit. Tidak ada objek yang bisa diakses tanpa sesi.
+
+B2 dipilih karena S3-compatible (SDK standar, bukan API vendor tertutup) dan gratis 10 GB —
+lebih besar dari database-nya sendiri, sehingga gambarnya tidak memakan kuota DB.
 
 ---
 
@@ -169,7 +184,9 @@ src/
 │  │  └─ today/ … settings/    rute per modul
 │  └─ api/
 │     ├─ auth/login|logout
-│     └─ health/db             bukti SQL sudah dijalankan
+│     ├─ health/db             bukti SQL sudah dijalankan
+│     ├─ keepalive             denyut ber-token agar Supabase tidak pause
+│     └─ storage/upload|file   unggah ke B2 dan tautan bertanda tangan
 ├─ components/
 │  ├─ shell/                   sidebar, topbar, mobile tabs, command palette, placeholder
 │  ├─ theme/                   provider, taste fonts
@@ -178,6 +195,7 @@ src/
 ├─ lib/
 │  ├─ auth/                    password (scrypt), session (jose)
 │  ├─ db.ts                    klien Postgres server-only, tanggal lokal, dashboard
+│  ├─ storage.ts               B2 (S3 SDK), thumbnail sharp, URL bertanda tangan
 │  ├─ taste/presets.ts         ringkasan lima taste untuk UI
 │  └─ login-quote.ts           kutipan gerbang login
 └─ proxy.ts                    proteksi seluruh rute (konvensi Next 16)
@@ -212,7 +230,7 @@ Catatan penting:
 
 ## Bentuk aplikasi: web online + shell desktop
 
-Aplikasi tetap berupa web Next.js yang online (Vercel + Aiven), tetapi dibuka sebagai
+Aplikasi tetap berupa web Next.js yang online (Vercel + Supabase + B2), tetapi dibuka sebagai
 **aplikasi desktop Electron** (`desktop/`) untuk pemakaian di laptop:
 
 - jendela sendiri tanpa address bar, ikon sendiri, satu instance;
@@ -230,11 +248,12 @@ diindeks mesin pencari — lihat `docs/keamanan.md` bagian **Anti-indeks**.
 
 | Batas | Konsekuensi |
 |---|---|
-| Aiven Free 1 GB | Cukup untuk data teks puluhan tahun (perkiraan ±20 MB/tahun); file besar di Cloudinary |
-| Aiven Free mati saat idle | Dibangunkan dari konsol; pemakaian harian mencegahnya |
-| Tidak ada `pg_net` | Push notification lewat penjadwal eksternal, bukan dari database |
+| Supabase Free 500 MB | Cukup untuk data teks puluhan tahun (perkiraan ±20 MB/tahun); file besar di B2 |
+| Supabase Free pause ~7 hari idle | `/api/keepalive` dipanggil penjadwal tiap 1–3 hari; data tetap ada |
+| Tanpa backup otomatis | `pg_dump` berkala lewat pgAdmin (disarankan sebelum perubahan besar) |
+| Tanpa `pg_cron`/`pg_net` | Semua jadwal lewat HTTP ke `/api/cron/dispatch` dari cron-job.org |
 | Vercel Hobby cron 1×/hari | Penjadwalan presisi memakai cron-job.org |
-| Serverless 4,5 MB body | Unggah langsung ke Cloudinary via signed upload |
+| Serverless body ±4,5 MB | `/api/storage/upload` dibatasi 4 MB; berkas lebih besar perlu presigned PUT (belum dibuat) |
 | Browser tidak bisa hotkey global | `Alt+Space` global menunggu fitur lanjutan shell Electron |
 | PWA tidak punya widget | Widget Android lewat Capacitor + Glance; iOS menunggu macOS |
 
@@ -245,7 +264,7 @@ diindeks mesin pencari — lihat `docs/keamanan.md` bagian **Anti-indeks**.
 | Teknologi | Alasan |
 |---|---|
 | Firebase/Firestore | NoSQL menyulitkan relasi goal–habit–task–catatan |
-| Supabase | Mengunci ke REST SDK, Storage, dan RLS vendor; kamu ingin database yang dirawat sendiri |
+| Supabase SDK/Auth/Storage | Mengunci ke REST, RLS, dan Storage vendor. Yang dipakai hanya host Postgres-nya (`DATABASE_URL`) — bukan SDK-nya |
 | Prisma/Drizzle | SQL + tipe manual lebih transparan untuk database yang dikelola lewat pgAdmin |
 | ORM apa pun | Skema sudah menjadi sumber kebenaran; ORM menambah lapisan yang harus disinkronkan |
 | Serwist/next-pwa | Risiko tidak kompatibel dengan Turbopack Next 16; service worker ditulis manual di fase 7 |

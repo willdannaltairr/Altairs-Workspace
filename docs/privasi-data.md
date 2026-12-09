@@ -12,9 +12,9 @@
 
 | Data | Tempat | Akses |
 |---|---|---|
-| Profil, habit, task, goal, jurnal, catatan, keuangan, media (metadata), XP | PostgreSQL milik sendiri (Aiven Free, Singapore) | Server saja, lewat `DATABASE_URL` |
-| Gambar catatan, screenshot showcase, tekstur taste | Cloudinary | URL publik (tidak rahasia), unggah lewat server |
-| EPUB/PDF milik sendiri | Cloudinary (raw) atau tautan pribadi | URL sulit ditebak / route ber-sesi |
+| Profil, habit, task, goal, jurnal, catatan, keuangan, media (metadata), XP | PostgreSQL (Supabase Free, Singapore) — host saja, tanpa SDK | Server saja, lewat `DATABASE_URL` |
+| Gambar catatan, screenshot showcase, tekstur taste | Backblaze B2 (bucket private) | URL bertanda tangan 5 menit, hanya lewat route ber-sesi |
+| EPUB/PDF milik sendiri | Belum didukung lewat storage (baru `img/`); sementara tautan pribadi | — |
 | Password | Hash scrypt di env | Tidak pernah disimpan mentah |
 | Key AI | `app_settings.ai_api_key_enc` (AES-256-GCM) | Server saja |
 | Langganan push | Tabel `push_subscriptions` | Endpoint + kunci publik perangkat |
@@ -42,13 +42,14 @@
 | `push_subscriptions` | Dihapus saat push gagal permanen (410 Gone) |
 | `quote_history` | Permanen (kecil) |
 
-Kebijakan pemangkasan dijalankan oleh `pg_cron` di fase 7, bukan oleh Vercel Cron.
+Kebijakan pemangkasan dijalankan oleh penjadwal eksternal (cron-job.org → `/api/cron/dispatch`)
+di fase 7, bukan oleh `pg_cron` — Supabase Free mem-pause project yang menganggur.
 
-## Kapasitas (Aiven Free)
+## Kapasitas (Supabase Free + Backblaze B2)
 
-Angka resmi: **1 GB storage**, 1 GB RAM, 1 CPU, satu node, **backup otomatis termasuk**, tanpa
-batas waktu. Layanan dimatikan otomatis setelah lama tanpa aktivitas; data tetap ada dan bisa
-dibangunkan dari konsol.
+Database: **500 MB** (Supabase Free), tanpa backup otomatis, project di-pause setelah ~7 hari
+tanpa aktivitas (dijaga `/api/keepalive`). Aset: **10 GB** storage + 1 GB unduhan/hari
+(Backblaze B2 Free).
 
 Perkiraan pemakaian aplikasi ini:
 
@@ -66,10 +67,13 @@ Kesimpulan: cukup untuk bertahun-tahun, asalkan file besar tidak masuk database.
 
 Yang harus dijaga:
 
-- **Backup**: Aiven Free sudah menyertakan backup otomatis. Ekspor JSON/CSV berkala (fase 7)
-  atau `pg_dump` lewat pgAdmin tetap disarankan sebagai lapisan kedua.
-- **Idle**: layanan dimatikan setelah lama tanpa aktivitas. Pemakaian harian mencegahnya.
-- **Storage 1 GB**: cukup untuk data teks puluhan tahun selama file tidak masuk database.
+- **Backup**: Supabase Free **tidak** menyertakan backup otomatis. Lakukan `pg_dump` berkala lewat
+  pgAdmin sebelum perubahan besar, dan simpan di luar Supabase.
+- **Idle**: project di-pause setelah ~7 hari tanpa aktivitas. `/api/keepalive` dipanggil
+  cron-job.org tiap 1–3 hari; data tetap ada walau sempat pause.
+- **Database 500 MB**: cukup untuk data teks puluhan tahun selama file tidak masuk database.
+- **Aset 10 GB**: gambar WebP 2000 px + thumbnail; kuota unduhan 1 GB/hari cukup untuk pemakaian
+  satu orang.
 - **Import massal**: lakukan per batch, karena WAL bisa tumbuh cepat pada satu transaksi besar.
 
 ## Ekspor dan penghapusan
@@ -77,16 +81,16 @@ Yang harus dijaga:
 - `/api/export` (fase 7): JSON semua tabel + CSV transaksi, diunduh sebagai satu arsip.
 - Menghapus catatan menghapus versi dan tautannya (`on delete cascade`).
 - Menghapus proyek tidak menghapus goal; tautannya menjadi `null`.
-- Menghapus akun = menghapus layanan database di Aiven. Tidak ada tombol "hapus akun" karena
-  tidak ada akun; seluruh data ada di satu layanan yang kamu kendalikan.
+- Menghapus akun = menghapus project di Supabase dan bucket di Backblaze. Tidak ada tombol "hapus
+  akun" karena tidak ada akun; seluruh data ada di dua layanan yang kamu kendalikan.
 
 ## Pihak ketiga
 
 | Layanan | Peran | Data yang terlihat |
 |---|---|---|
 | Vercel | Hosting | Request, log fungsi (tanpa body) |
-| Aiven | Database PostgreSQL | Seluruh data terstruktur |
-| Cloudinary | Gambar | File gambar + metadata |
+| Supabase | Database PostgreSQL (host saja) | Seluruh data terstruktur |
+| Backblaze B2 | Gambar dan lampiran | Berkas gambar + metadata objek |
 | Render | media-api | Permintaan pencarian/putar media |
 | Google Fonts | Font | IP saat memuat font (bisa diganti self-host bila diinginkan) |
 | Penyedia AI | Chat/dikte | Hanya prompt yang kamu kirim saat itu |

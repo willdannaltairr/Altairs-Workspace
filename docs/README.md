@@ -8,7 +8,7 @@ Semua yang perlu diketahui sesi berikutnya, tanpa harus membaca ulang seluruh pe
 | [`keamanan.md`](keamanan.md) | Model akses, password, sesi, database, rahasia, media proxy |
 | [`privasi-data.md`](privasi-data.md) | Data apa yang disimpan, di mana, berapa lama, cara ekspor/hapus |
 | [`desain-taste.md`](desain-taste.md) | Token desain, lima preset taste, aturan motion dan aksesibilitas |
-| [`panduan-dev.md`](panduan-dev.md) | Setup lokal, migrasi SQL, pgAdmin, deploy Vercel, Render, Cloudinary |
+| [`panduan-dev.md`](panduan-dev.md) | Setup lokal, migrasi SQL, pgAdmin, deploy Vercel, Render, Backblaze B2 |
 | [`peta-jalan.md`](peta-jalan.md) | Fase 0–8, isi tiap fase, kriteria selesai |
 
 ## Skills untuk sesi agent
@@ -19,6 +19,7 @@ Panduan ringkas yang membuat sesi berikutnya tidak menebak-nebak:
 - [`skills/altair-ui.md`](skills/altair-ui.md) — shell, token, taste, pola komponen
 - [`skills/altair-media.md`](skills/altair-media.md) — kontrak media-api, adapter, pemutar
 - [`skills/altair-ai.md`](skills/altair-ai.md) — Jarvis, tool calling, enkripsi key, memori
+- [`api-yang-dibutuhkan.md`](api-yang-dibutuhkan.md) — daftar API eksternal, env var, dan batas gratis
 
 ## Aturan kerja
 

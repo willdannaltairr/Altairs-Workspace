@@ -62,6 +62,23 @@ Syarat: kelas ada di `@consumet/extensions` versi terpasang (cek `dist/providers
 | Subtitle relatif | Resolve terhadap URL sumber sebelum ditandatangani |
 | Body besar di Vercel | Jangan meneruskan video lewat Next.js; proxy ada di media-api |
 
+## Penyimpanan aset (Backblaze B2)
+
+Gambar dan lampiran **tidak** masuk `media-api` dan **tidak** masuk database.
+
+| Aturan | Alasan |
+|---|---|
+| Hanya lewat `src/lib/storage.ts` | Satu tempat untuk kredensial, validasi, dan kompresi |
+| Bucket private, akses lewat `/api/storage/file?key=` | Tautan bertanda tangan 5 menit; tidak ada objek publik |
+| Key selalu berprefiks `img/` | `safeKey` menolak key di luar prefiks itu |
+| WebP 2000 px + thumbnail 480 px | Hemat kuota 10 GB dan bandwidth 1 GB/hari |
+| `forcePathStyle: true` | B2 tidak mendukung virtual-host style di semua jalur |
+| `requestChecksumCalculation: "WHEN_REQUIRED"` | B2 menolak checksum fleksibel bawaan SDK v3 |
+| Hapus objek saat catatan dihapus | Tidak ada penyapu objek yatim; hapus di titik yang sama |
+
+Berkas lebih besar dari 4 MB (video, EPUB) tidak lewat route upload serverless — perlu presigned
+PUT langsung ke B2, dan itu belum dibuat.
+
 ## Progres menonton
 
 - `media_items.current_unit` + `unit_label` (episode/chapter/halaman).

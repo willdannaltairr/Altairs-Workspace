@@ -36,10 +36,13 @@ npm run dev              # http://localhost:3000
 
 Sebelum aplikasi bisa menyimpan data, siapkan PostgreSQL dan jalankan SQL-nya:
 
-1. Buat layanan **PostgreSQL Free** di [Aiven](https://console.aiven.io) (region **Singapore**).
-2. Salin **Service URI** (sudah memuat `?sslmode=require`) ke `DATABASE_URL` di `.env.local`.
+1. Buat project **PostgreSQL Free** di [Supabase](https://supabase.com/dashboard) (region **Singapore**).
+2. **Connect → Session pooler** (port 5432) → salin ke `DATABASE_URL` di `.env.local`.
+   Jangan pakai host `db.*` — IPv6-saja, tidak terjangkau Vercel.
 3. Lewat **pgAdmin**, jalankan `db/migrations/0001…0017` berurutan, lalu semua file `db/seed/`.
-4. Buka `/api/health/db` — semua pemeriksaan harus `true`.
+4. Buat bucket **private** di [Backblaze B2](https://secure.backblaze.com/b2_buckets.htm), lalu isi
+   `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION`, `B2_ENDPOINT`.
+5. Buka `/api/health/db` — semua pemeriksaan harus `true`. Uji storage: `npm run storage:check`.
 
 Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](docs/panduan-dev.md).
 
@@ -55,6 +58,7 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 | `npm run typecheck` | TypeScript tanpa emit |
 | `npm test` | Tes regresi (auth) dengan node:test |
 | `npm run check:sql` | Menjalankan seluruh migrasi + seed di Postgres in-memory (PGlite) |
+| `npm run storage:check` | Uji unggah/baca/hapus nyata ke bucket Backblaze B2 |
 | `npm run setup` | Membuat/memperbarui `.env.local`, hash password, rahasia |
 | `npm run setup -- --rotate-password "baru"` | Mengganti password |
 | `npm run secrets -- --vapid` | Membuat pasangan kunci Web Push |
@@ -85,10 +89,10 @@ Alasan pemetaan folder (termasuk mengapa `frontend/` dan `backend/` tidak dipisa
 
 ## Tech stack
 
-Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · PostgreSQL milik sendiri
-(Aiven, `pg_cron`) + driver `postgres` · Vercel (hosting) · Electron (shell desktop) ·
-Cloudinary (gambar) · Render (media API) · TiPTap, hls.js, epub.js (fase 3–4) · Capacitor
-(fase 8).
+Next.js 16.5 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · PostgreSQL (Supabase Free,
+host saja — tanpa SDK/Auth/RLS vendor) + driver `postgres` · Vercel (hosting) · Electron (shell
+desktop) · Backblaze B2 (aset) · Render (media API) · TiPTap, hls.js, epub.js (fase 3–4) ·
+Capacitor (fase 8).
 
 ---
 

@@ -20,13 +20,17 @@ tanpa database sungguhan.
 - [x] Dokumen: README, arsitektur, keamanan, privasi, desain, panduan, peta jalan, skills
 - [x] `media-api` kerangka lengkap dengan proxy bertanda tangan
 - [x] `npm run setup`, `npm run secrets`, `.env.example`
+- [x] Migrasi `0017_lockdown` menutup Data API Supabase dari role `anon`/`authenticated`
+- [x] Lapisan storage B2: `src/lib/storage.ts`, `/api/storage/upload|file`, `npm run storage:check`
+- [x] Endpoint `/api/keepalive` ber-token agar Supabase Free tidak pause
 - [x] Lint, typecheck, build hijau (27 rute)
 
 **Kriteria selesai:** halaman `/login` tampil, dashboard menampilkan checklist setup, semua
 perintah verifikasi lulus. ✔
 
-**Yang kamu kerjakan di akhir fase:** membuat layanan PostgreSQL di Aiven lalu menjalankan SQL
-lewat pgAdmin. Fase 1 tidak menunggu itu — login memakai env dan tema memakai cookie.
+**Yang kamu kerjakan di akhir fase:** membuat project PostgreSQL di Supabase lalu menjalankan SQL
+lewat pgAdmin, dan membuat bucket private di Backblaze B2. Fase 1 tidak menunggu itu — login
+memakai env dan tema memakai cookie.
 
 ---
 
@@ -63,7 +67,7 @@ tanpa kedip; dashboard menampilkan data nyata dari PostgreSQL; tidak ada horizon
 - Jurnal harian + rating 7 domain
 - Kalender bulan/minggu/agenda yang menggabungkan task, rutinitas, event
 - XP, level, reward dengan gerbang disiplin
-- `refresh_daily_snapshot` otomatis (pg_cron)
+- `refresh_daily_snapshot` dipanggil dari `/api/cron/dispatch` (fase 7), bukan `pg_cron`
 - Kutipan harian dari database
 
 **Kriteria selesai:** satu hari penuh bisa dijalani dari aplikasi tanpa membuka spreadsheet;
@@ -114,6 +118,13 @@ muncul di "Lanjutkan".
 - `/plan` (10/3/1 tahun, kuartal) dan `/becoming` (personality aktif)
 - Review mingguan/bulanan/kuartalan dengan perbandingan periode
 - Keuangan: akun, kategori, transaksi, transfer, budget, grafik, berulang
+- **Scan struk**: foto dari kamera/galeri → OCR terstruktur → formulir review wajib → simpan.
+  Gambar **dihapus dari B2 begitu OCR selesai**; yang tersimpan hanya `receipt_ocr` (jsonb) dan
+  `receipt_confidence`
+- **Berita** in-app dari RSS (olahraga, balapan, finance, hukum, esport, teknologi, AI, coding,
+  film, musik, fashion) + push untuk kategori favorit
+- **Integrasi**: GitHub (heatmap kontribusi 52 minggu penuh), Chess.com/Lichess, Duolingo
+  (streak saja) — token terenkripsi di `integration_tokens`
 - Showcase situs/sosial/portofolio
 - Niche dan hobi (banyak, bukan satu)
 - Protokol kecil dengan centang harian
@@ -148,6 +159,7 @@ Ia tidak berjalan di Vercel; didokumentasikan sebagai companion opsional untuk F
 - Install prompt, shortcut Today/Capture/Jarvis
 - Web Push (VAPID) + langganan per perangkat
 - `reminders` + penjadwal eksternal (cron-job.org) → `/api/cron/dispatch` (per menit)
+- Pengingat solat: `adhan` di klien, jadwal per kota, notifikasi lokal Android
 - Notifikasi in-app + pusat notifikasi
 - Antrean offline untuk centang habit (IndexedDB → sync)
 - `/api/export` JSON + CSV
@@ -175,9 +187,9 @@ installer: `npm run desktop:dist`. Sisanya menyusul:
 
 **Capacitor (Android)**
 
-- Wrapper web yang sudah online
+- Wrapper web yang sudah online (Android prioritas, bukan iPhone)
 - Widget home screen (Jetpack Glance): hari ini, habit, kalender
-- Notifikasi lokal
+- Notifikasi lokal, termasuk pengingat solat
 - APK sideload, tanpa Play Store
 
 **iOS:** PWA + push. Widget native menunggu macOS.
@@ -197,4 +209,5 @@ menampilkan habit hari ini dan bisa dicentang.
 - Wake word selalu aktif
 - Kolaborasi realtime
 - Menyimpan film berhak cipta di database atau penyimpanan objek
+- Menyimpan gambar struk setelah OCR (dihapus; hanya hasil ekstraksi yang disimpan)
 - Rainmeter skin

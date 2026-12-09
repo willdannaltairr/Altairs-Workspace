@@ -14,8 +14,9 @@ Bacaan wajib sebelum menyentuh `db/`.
    (Postgres WASM). Wajib hijau.
 5. **Idempoten.** Setiap migrasi dicatat di `schema_migrations`; seed memakai
    `on conflict do nothing`. Menjalankan ulang tidak boleh merusak data.
-6. **Portabel.** Jangan memakai fitur yang hanya ada di satu penyedia. `pg_cron` boleh (ada di
-   Aiven); `pg_net` dan Storage tidak boleh diasumsikan ada.
+6. **Portabel.** Jangan memakai fitur yang hanya ada di satu penyedia. `pg_cron` **tidak** dipakai
+   (Supabase Free pause dan `pg_cron` tidak mencegahnya); `pg_net` dan Storage vendor tidak boleh
+   diasumsikan ada. Semua jadwal lewat HTTP ke `/api/cron/dispatch`.
 
 ## Konvensi skema
 
@@ -66,7 +67,9 @@ Bacaan wajib sebelum menyentuh `db/`.
 | `jsonb_object_agg(domain_t, …)` | Cast key ke `::text` |
 | `force row level security` | Mengunci pemilik tabel juga — bisa memblokir SQL Editor/pgAdmin. Cukup `enable`. |
 | Role `anon`/`service_role` | Tidak ada di Postgres biasa; migrasi 0017 memeriksa keberadaannya agar no-op |
-| `pg_net` | Tidak tersedia di Aiven; jangan merancang fitur yang bergantung padanya |
+| `pg_net` | Tidak tersedia/tidak dipakai; jangan merancang fitur yang bergantung padanya |
+| `pg_cron` | Tidak dipakai: Supabase Free mem-pause project dan `pg_cron` tidak mencegahnya. Jadwal lewat cron-job.org → `/api/cron/dispatch` |
+| Host `db.*.supabase.co` | IPv6-saja; pakai Session pooler (port 5432) agar terjangkau Vercel |
 | `prepare: true` lewat pooler | Prepared statement tidak bertahan di mode transaction; pakai `prepare: false` |
 | Numeric overflow | `balance_score numeric(4,2)` tidak cukup untuk 100.00; pakai `(5,2)` |
 
@@ -76,5 +79,6 @@ Bacaan wajib sebelum menyentuh `db/`.
 - Index untuk: `habits(active, domain)`, `habit_logs(date)`, `tasks(due_date,status)`,
   `transactions(date)`, `notes` GIN search + trigram judul.
 - Jangan menambah index untuk kolom yang tidak pernah difilter.
-- Aiven Free 1 GB: jangan menyimpan file di database; jangan menyimpan log selamanya.
-- Pool sambungan kecil (`max: 3`) karena serverless dan paket gratis membatasi sambungan.
+- Supabase Free 500 MB: jangan menyimpan file di database; aset gambar ke B2. Jangan menyimpan
+  log selamanya.
+- Pool sambungan kecil (`max: 1`) karena serverless dan paket gratis membatasi sambungan.

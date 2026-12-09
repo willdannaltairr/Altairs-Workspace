@@ -8,9 +8,9 @@ ketat: **satu gerbang, satu pemegang kunci, tidak ada jalur kedua.**
 | Lapisan | Aturan |
 |---|---|
 | Halaman | Semua rute privat. Hanya `/login` dan aset publik yang bisa diakses tanpa sesi |
-| API | Semua route handler memeriksa sesi, kecuali `/api/auth/login` dan `/api/health/db` |
-| Database | PostgreSQL milik sendiri; satu kredensial di `DATABASE_URL`, hanya dibaca server |
-| Gambar | Cloudinary; URL publik tidak rahasia, unggah lewat server |
+| API | Semua route handler memeriksa sesi, kecuali `/api/auth/login` dan `/api/keepalive` (ber-token `CRON_SECRET`) |
+| Database | PostgreSQL (Supabase, host saja); satu kredensial di `DATABASE_URL`, hanya dibaca server |
+| Gambar | Backblaze B2, bucket **private**; akses lewat URL bertanda tangan 5 menit |
 | Media | `media-api` menerima token bersama; proxy memakai URL bertanda tangan |
 | AI | Key disimpan terenkripsi AES-256-GCM; tidak pernah dikirim ke browser |
 
@@ -44,7 +44,7 @@ prioritasnya lebih rendah daripada backup data. Bisa ditambahkan nanti sebagai T
 `src/proxy.ts` (bukan `middleware.ts` — konvensi berganti di Next 16) berjalan di Node runtime
 dan:
 
-1. Membiarkan `/login`, `/api/auth/login`, `manifest`, `icon`, `robots`.
+1. Membiarkan `/login`, `/api/auth/login`, `/api/keepalive`, `manifest`, `icon`, `robots`.
 2. Mengarahkan pengguna tanpa sesi ke `/login?next=…`.
 3. Mengarahkan pengguna dengan sesi yang membuka `/login` kembali ke `/`.
 
@@ -58,22 +58,34 @@ salah konfigurasi matcher.
 
 - `DATABASE_URL` hanya dibaca di server (`src/lib/db.ts`). Tidak berawalan `NEXT_PUBLIC_`, tidak
   pernah dikirim ke klien, tidak dicatat di log, dan tidak dimasukkan ke pesan error.
-- Kredensial Aiven setara superuser untuk database itu. Perlakukan seperti kunci rumah: siapa
-  pun yang memegangnya bisa membaca seluruh data.
+- Kredensial database setara pemilik penuh untuk database itu. Perlakukan seperti kunci rumah:
+  siapa pun yang memegangnya bisa membaca seluruh data.
 - Migrasi `0017_lockdown` mengaktifkan RLS tanpa policy sebagai jaring pengaman, mencabut
-  eksekusi fungsi dari `PUBLIC`, dan — bila role `anon`/`authenticated`/`service_role` kebetulan
-  ada — mencabut aksesnya. Di Postgres biasa blok itu menjadi no-op.
-- Sambungan memakai TLS (`?sslmode=require`). Aiven menolak koneksi tanpa TLS.
-- Pool dibatasi `max: 3` dan `prepare: false` agar aman di serverless dan pooler.
+  eksekusi fungsi dari `PUBLIC`, dan mencabut akses role `anon`/`authenticated`/`service_role`
+  bila role itu ada (di Supabase ketiganya ada; di Postgres biasa blok itu menjadi no-op).
+- Sambungan memakai TLS (`?sslmode=require`).
+- **Pakai Session pooler, bukan host `db.*`.** Host `db.<ref>.supabase.co` hanya punya record
+  AAAA (IPv6), sehingga tidak bisa dijangkau Vercel. Session pooler IPv4 di semua paket dan
+  mendukung prepared statement; transaction pooler tidak.
+- Pool dibatasi `max: 1`, `prepare: false` — tiap instance serverless hanya butuh satu
+  sambungan, dan `postgres.js` memakai pipelining yang bermasalah di transaction pooler.
 
 ## Upload file
 
-- Unggahan gambar dilakukan **dari server** ke Cloudinary; API secret tidak pernah ke browser.
-- Batas ukuran diperiksa di route handler sebelum meneruskan; nama file dibuat server (UUID),
-  bukan dari nama asli.
-- Tidak ada bucket publik untuk dokumen pribadi. Gambar yang tampil di UI berasal dari Cloudinary
-  dengan URL acak yang sulit ditebak, atau route ber-sesi.
-- EPUB/PDF milik sendiri tidak masuk database; tempatkan di Cloudinary (raw) atau tautan pribadi.
+- Unggahan gambar dilakukan **dari server** ke Backblaze B2 lewat `src/lib/storage.ts`; kredensial
+  B2 tidak pernah menyentuh browser.
+- Bucket bersifat **private** (`allPrivate`). Tidak ada objek yang bisa dibuka tanpa tanda tangan.
+- Browser meminta `GET /api/storage/file?key=…` (wajib sesi); route itu mengalihkan ke URL
+  bertanda tangan berumur **5 menit** dengan `Cache-Control: no-store`, lalu `signedUrl` dibuat
+  server. Tautan tidak pernah masuk log.
+- `safeKey` membatasi key pada prefiks `img/` dan charset `[A-Za-z0-9._-]`, sehingga key dari
+  query string tidak bisa dipakai membaca objek lain di bucket yang sama.
+- Batas ukuran 4 MB diperiksa dari `Content-Length` **dan** panjang asli; permintaan tanpa
+  `Content-Length` ditolak (411) agar badan raksasa tidak dibuffer lebih dulu.
+- `sharp` membuat WebP 2000 px + thumbnail 480 px, `limitInputPixels` 40 MP agar PNG kecil yang
+  berdimensi raksasa tidak menghabiskan RAM. Metadata EXIF (termasuk GPS) dibuang.
+- EPUB/PDF milik sendiri tidak masuk database. Belum didukung lewat storage (yang
+  diterima baru `img/`); sementara pakai tautan pribadi.
 
 ## Anti-indeks
 
@@ -112,7 +124,8 @@ lapis di atas, bukan shell-nya.
 | `AUTH_SECRET` | env | Ganti → semua sesi keluar |
 | `APP_PASSWORD_HASH` | env | `npm run setup -- --rotate-password` |
 | `SETTINGS_ENCRYPTION_KEY` | env | Ganti → key AI harus diisi ulang |
-| `DATABASE_URL` | env | Aiven → Users → reset password `avnadmin`, lalu perbarui env |
+| `DATABASE_URL` | env | Supabase → Database Settings → Reset database password, lalu perbarui env |
+| `B2_APPLICATION_KEY` | env | Backblaze → Application Keys → buat key baru, hapus yang lama |
 | `MEDIA_API_TOKEN` | env web + media-api | Ganti di kedua tempat |
 | `CRON_SECRET` | env web + penjadwal eksternal | Ganti keduanya |
 | `VAPID_PRIVATE_KEY` | env | Ganti → semua langganan push batal |
@@ -132,7 +145,8 @@ catatan.
 1. Ganti password dari perangkat lain (`npm run setup -- --rotate-password`) lalu deploy ulang,
    atau ganti `AUTH_SECRET` untuk memaksa semua sesi keluar.
 2. Cabut langganan push yang tidak dikenal di tabel `push_subscriptions`.
-3. Reset password database di konsol Aiven dan perbarui `DATABASE_URL` bila dicurigai bocor.
+3. Reset password database di konsol Supabase dan perbarui `DATABASE_URL` bila dicurigai bocor.
+   Ganti juga application key B2 bila dicurigai.
 
 Karena sesi berumur 30 hari, mengganti `AUTH_SECRET` adalah cara tercepat mengeluarkan semua
 perangkat.
