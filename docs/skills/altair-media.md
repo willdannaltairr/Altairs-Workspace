@@ -68,7 +68,7 @@ Gambar dan lampiran **tidak** masuk `media-api` dan **tidak** masuk database.
 
 | Aturan | Alasan |
 |---|---|
-| Hanya lewat `src/lib/storage.ts` | Satu tempat untuk kredensial, validasi, dan kompresi |
+| Hanya lewat `web/src/lib/storage.ts` | Satu tempat untuk kredensial, validasi, dan kompresi |
 | Bucket private, akses lewat `/api/storage/file?key=` | Tautan bertanda tangan 5 menit; tidak ada objek publik |
 | Key selalu berprefiks `img/` | `safeKey` menolak key di luar prefiks itu |
 | WebP 2000 px + thumbnail 480 px | Hemat kuota 10 GB dan bandwidth 1 GB/hari |

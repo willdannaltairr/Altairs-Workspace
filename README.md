@@ -29,17 +29,21 @@ Rincian tiap fase ada di [`docs/peta-jalan.md`](docs/peta-jalan.md).
 ## Mulai cepat
 
 ```bash
+cd web
 npm install
 npm run setup            # membuat .env.local + hash password (interaktif)
 npm run dev              # http://localhost:3000
 ```
+
+Semua perintah npm dijalankan **dari `web/`** — di situlah aplikasi Next.js tinggal.
 
 Sebelum aplikasi bisa menyimpan data, siapkan PostgreSQL dan jalankan SQL-nya:
 
 1. Buat project **PostgreSQL Free** di [Supabase](https://supabase.com/dashboard) (region **Singapore**).
 2. **Connect → Session pooler** (port 5432) → salin ke `DATABASE_URL` di `.env.local`.
    Jangan pakai host `db.*` — IPv6-saja, tidak terjangkau Vercel.
-3. Lewat **pgAdmin**, jalankan `db/migrations/0001…0017` berurutan, lalu semua file `db/seed/`.
+3. Lewat **pgAdmin**, jalankan `database/migrations/0001…0017` berurutan, lalu semua file
+   `database/seed/`.
 4. Buat bucket **private** di [Backblaze B2](https://secure.backblaze.com/b2_buckets.htm), lalu isi
    `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION`, `B2_ENDPOINT`.
 5. Buka `/api/health/db` — semua pemeriksaan harus `true`. Uji storage: `npm run storage:check`.
@@ -62,7 +66,7 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 | `npm run setup` | Membuat/memperbarui `.env.local`, hash password, rahasia |
 | `npm run setup -- --rotate-password "baru"` | Mengganti password |
 | `npm run secrets -- --vapid` | Membuat pasangan kunci Web Push |
-| `npm run icons` | Merender `desktop/build/icon.png` + `icon.ico` dari `public/icon.svg` |
+| `npm run icons` | Merender `desktop/build/icon.png` + `icon.ico` dari `web/public/icon.svg` |
 | `npm run desktop:dev` | Jendela Electron memuat aplikasi web lokal |
 | `npm run desktop:smoke` | Uji muat Electron tanpa membuka jendela |
 | `npm run desktop:dist` | Installer NSIS + portable di `desktop/release/` |
@@ -72,17 +76,17 @@ Panduan lengkap, termasuk pgAdmin dan deploy Vercel: [`docs/panduan-dev.md`](doc
 ## Struktur
 
 ```
-src/            Next.js: halaman, API, komponen, library
-db/             Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin)
+web/            Aplikasi Next.js: UI web + route API + library (satu aplikasi)
+                di dalamnya: src/, public/, scripts/, tests/, package.json
+database/       Migrasi SQL + seed (dijalankan sendiri lewat pgAdmin)
 media-api/      Service Express + Consumet untuk sumber media (deploy Render)
-desktop/        Shell Electron (jendela aplikasi) + rencana fase 8 lanjutan
-mobile/         Wrapper Capacitor Android (fase 8)
+desktop/        Shell Electron (jendela aplikasi) — kode desktop
+mobile/         Kode UI mobile: wrapper Capacitor Android (fase 8)
 docs/           Arsitektur, keamanan, privasi, desain, panduan, peta jalan, skills
-scripts/        Setup, rahasia, pemeriksa SQL
-public/         Manifest, ikon, robots
 ```
 
-Alasan pemetaan folder (termasuk mengapa `frontend/` dan `backend/` tidak dipisah) ada di
+Alasan pemetaan folder — termasuk mengapa `frontend/` dan `backend/` tidak dipisah, karena
+Next.js menyatukan UI dan route API dalam satu aplikasi — ada di
 [`docs/arsitektur.md`](docs/arsitektur.md).
 
 ---

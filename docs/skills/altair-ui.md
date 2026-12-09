@@ -5,18 +5,18 @@ Bacaan wajib sebelum menambah halaman atau komponen.
 ## Peta komponen
 
 ```
-src/app/layout.tsx              font + skrip tema sebelum paint
-src/app/globals.css             token, taste, tekstur, komponen dasar
-src/app/(app)/layout.tsx        ThemeProvider + Sidebar + Topbar + MobileTabs
-src/components/shell/           sidebar, topbar, mobile-tabs, command-palette, phase-placeholder
-src/components/theme/           theme-provider (mode+taste), taste-fonts (lazy font)
-src/components/dashboard/       widgets (LevelRing, BalanceRadar, Panel, Stat, ProgressBar)
+web/src/app/layout.tsx              font + skrip tema sebelum paint
+web/src/app/globals.css             token, taste, tekstur, komponen dasar
+web/src/app/(app)/layout.tsx        ThemeProvider + Sidebar + Topbar + MobileTabs
+web/src/components/shell/           sidebar, topbar, mobile-tabs, command-palette, phase-placeholder
+web/src/components/theme/           theme-provider (mode+taste), taste-fonts (lazy font)
+web/src/components/dashboard/       widgets (LevelRing, BalanceRadar, Panel, Stat, ProgressBar)
 ```
 
 ## Aturan yang tidak dilanggar
 
 1. **Server component default.** `"use client"` hanya untuk state, effect, event, atau API
-   browser. Halaman data tetap server component yang memanggil `src/lib/db.ts`.
+   browser. Halaman data tetap server component yang memanggil `web/src/lib/db.ts`.
 2. **Token, bukan hex.** Warna dari `var(--accent)`, `var(--surface)`, dst. Hex hanya di
    definisi token.
 3. **Satu skala jarak**: 4/8/12/16/24/32. Gap di container, bukan margin anak.
@@ -31,18 +31,18 @@ src/components/dashboard/       widgets (LevelRing, BalanceRadar, Panel, Stat, P
 
 Tiga tempat, semuanya harus konsisten:
 
-1. `db/seed/0003_tastes.sql` — baris `tastes` dengan `tokens` jsonb.
-2. `src/app/globals.css` — blok `[data-taste="slug"][data-mode="dark"]` dan `[data-mode="light"]`
+1. `database/seed/0003_tastes.sql` — baris `tastes` dengan `tokens` jsonb.
+2. `web/src/app/globals.css` — blok `[data-taste="slug"][data-mode="dark"]` dan `[data-mode="light"]`
    yang menetapkan semua token.
-3. `src/lib/taste/presets.ts` — entri untuk kartu pratinjau di `/tastes` dan menu topbar.
-4. Jika memakai font baru: tambahkan query di `src/components/theme/taste-fonts.tsx`.
+3. `web/src/lib/taste/presets.ts` — entri untuk kartu pratinjau di `/tastes` dan menu topbar.
+4. Jika memakai font baru: tambahkan query di `web/src/components/theme/taste-fonts.tsx`.
 
 Taste mengubah tampilan, bukan perilaku. Jangan mengubah struktur data berdasarkan taste.
 
 ## Menambah halaman
 
 ```
-src/app/(app)/<rute>/page.tsx
+web/src/app/(app)/<rute>/page.tsx
 ```
 
 - Ekspor `metadata = { title: "…" }`.
@@ -55,7 +55,7 @@ src/app/(app)/<rute>/page.tsx
 ## Data ke UI
 
 - `getDashboard()` mengembalikan `unconfigured | error | ready`; selalu tangani ketiganya.
-- Jangan memanggil database dari komponen client; data lewat server (`src/lib/db.ts`).
+- Jangan memanggil database dari komponen client; data lewat server (`web/src/lib/db.ts`).
 - Format uang: `formatIdr`; tanggal panjang: `formatDateLong` (zona `Asia/Jakarta`).
 
 ## Tema dan kedipan

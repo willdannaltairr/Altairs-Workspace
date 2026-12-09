@@ -41,7 +41,7 @@ prioritasnya lebih rendah daripada backup data. Bisa ditambahkan nanti sebagai T
 
 ## Proxy route (Next.js 16)
 
-`src/proxy.ts` (bukan `middleware.ts` — konvensi berganti di Next 16) berjalan di Node runtime
+`web/src/proxy.ts` (bukan `middleware.ts` — konvensi berganti di Next 16) berjalan di Node runtime
 dan:
 
 1. Membiarkan `/login`, `/api/auth/login`, `/api/keepalive`, `manifest`, `icon`, `robots`.
@@ -56,7 +56,7 @@ salah konfigurasi matcher.
 
 ## Database
 
-- `DATABASE_URL` hanya dibaca di server (`src/lib/db.ts`). Tidak berawalan `NEXT_PUBLIC_`, tidak
+- `DATABASE_URL` hanya dibaca di server (`web/src/lib/db.ts`). Tidak berawalan `NEXT_PUBLIC_`, tidak
   pernah dikirim ke klien, tidak dicatat di log, dan tidak dimasukkan ke pesan error.
 - Kredensial database setara pemilik penuh untuk database itu. Perlakukan seperti kunci rumah:
   siapa pun yang memegangnya bisa membaca seluruh data.
@@ -72,7 +72,7 @@ salah konfigurasi matcher.
 
 ## Upload file
 
-- Unggahan gambar dilakukan **dari server** ke Backblaze B2 lewat `src/lib/storage.ts`; kredensial
+- Unggahan gambar dilakukan **dari server** ke Backblaze B2 lewat `web/src/lib/storage.ts`; kredensial
   B2 tidak pernah menyentuh browser.
 - Bucket bersifat **private** (`allPrivate`). Tidak ada objek yang bisa dibuka tanpa tanda tangan.
 - Browser meminta `GET /api/storage/file?key=…` (wajib sesi); route itu mengalihkan ke URL
@@ -94,7 +94,7 @@ Aplikasi ini tidak boleh muncul di hasil mesin pencari. Tiga lapis, karena satu 
 | Lapis | Tempat | Catatan |
 |---|---|---|
 | `robots.txt` | `public/robots.txt` → `Disallow: /` | Diabaikan oleh sebagian perayap; bukan pengaman |
-| Meta robots | `robots: { index: false, follow: false, nocache: true }` di `src/app/layout.tsx` | Hanya berlaku pada HTML yang dirender |
+| Meta robots | `robots: { index: false, follow: false, nocache: true }` di `web/src/app/layout.tsx` | Hanya berlaku pada HTML yang dirender |
 | Header `X-Robots-Tag` | `next.config.ts` → semua path | Berlaku juga untuk API, manifest, dan berkas statis |
 
 Header sengaja dipasang untuk `/:path*` agar tidak ada jalur yang terlewat. Password adalah

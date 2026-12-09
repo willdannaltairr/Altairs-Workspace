@@ -20,7 +20,7 @@ Aturan yang tidak dilanggar:
 
 ## Token
 
-Didefinisikan di `src/app/globals.css` sebagai CSS variable, dipetakan ke Tailwind lewat
+Didefinisikan di `web/src/app/globals.css` sebagai CSS variable, dipetakan ke Tailwind lewat
 `@theme inline`.
 
 | Token | Arti |
@@ -61,8 +61,8 @@ hari itu (act / think / do). Keduanya bisa diganti kapan saja dan tidak saling m
 | `wabi` | Wabi-Sabi | Kertas & tinta, Shippori Mincho, hijau lumut, radius 6 px |
 | `cyber` | Cyber Noir | Grid neon, Space Grotesk, cyan + magenta, radius 12 px |
 
-Token lengkap tiap taste ada di `db/seed/0003_tastes.sql` (jsonb) dan ringkasannya untuk
-UI di `src/lib/taste/presets.ts`. Menambah taste = menambah baris di tabel `tastes` + blok CSS
+Token lengkap tiap taste ada di `database/seed/0003_tastes.sql` (jsonb) dan ringkasannya untuk
+UI di `web/src/lib/taste/presets.ts`. Menambah taste = menambah baris di tabel `tastes` + blok CSS
 `[data-taste="slug"][data-mode="..."]` + entri di `presets.ts`.
 
 ## Font

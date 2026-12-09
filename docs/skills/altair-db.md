@@ -1,15 +1,15 @@
 # Skill: database Altair
 
-Bacaan wajib sebelum menyentuh `db/`.
+Bacaan wajib sebelum menyentuh `database/`.
 
 ## Aturan dasar
 
-1. **SQL murni, bukan ORM.** Migrasi adalah file `.sql` bernomor di `db/migrations/`.
-   Tidak ada Drizzle/Prisma. Tipe TypeScript ditulis manual di `src/lib/db.ts`.
+1. **SQL murni, bukan ORM.** Migrasi adalah file `.sql` bernomor di `database/migrations/`.
+   Tidak ada Drizzle/Prisma. Tipe TypeScript ditulis manual di `web/src/lib/db.ts`.
 2. **Jangan pernah memprovisikan database pengguna.** Kamu menyiapkan SQL; pengguna menjalankannya
    sendiri di pgAdmin. Jangan meminta connection string untuk menulis langsung.
 3. **Satu jalur akses: server.** Browser tidak pernah menyentuh database. `DATABASE_URL` hanya
-   dibaca `src/lib/db.ts` di server. Tidak ada SDK database di komponen klien.
+   dibaca `web/src/lib/db.ts` di server. Tidak ada SDK database di komponen klien.
 4. **Uji sebelum menyerahkan.** `npm run check:sql` menjalankan semua migrasi + seed di PGlite
    (Postgres WASM). Wajib hijau.
 5. **Idempoten.** Setiap migrasi dicatat di `schema_migrations`; seed memakai
@@ -45,7 +45,7 @@ Bacaan wajib sebelum menyentuh `db/`.
 | `dashboard_summary(date)` | Satu JSON untuk seluruh dashboard |
 
 **Jangan mengubah bentuk JSON `dashboard_summary` tanpa memperbarui `DashboardData` di
-`src/lib/db.ts`.** Keduanya harus cocok.
+`web/src/lib/db.ts`.** Keduanya harus cocok.
 
 ## Menambah migrasi
 

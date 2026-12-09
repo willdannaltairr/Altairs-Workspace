@@ -17,7 +17,7 @@ Bacaan wajib sebelum menyentuh `/jarvis`, route AI, atau tabel `ai_*`.
 
 - `SETTINGS_ENCRYPTION_KEY` = 32 byte base64 (AES-256-GCM).
 - Format simpan: `iv.tag.ciphertext` (base64url).
-- Fungsi bantu di `src/lib/crypto.ts` (dibuat di Fase 6).
+- Fungsi bantu di `web/src/lib/crypto.ts` (dibuat di Fase 6).
 - Jangan pernah mengembalikan key ke client; Settings hanya menampilkan "terisi/kosong".
 - Mengganti `SETTINGS_ENCRYPTION_KEY` membuat key lama tidak terbaca; minta pengguna mengisi ulang.
 

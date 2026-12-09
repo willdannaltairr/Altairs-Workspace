@@ -1,0 +1,12 @@
+{
+  "pages": {},
+  "app": {
+    "[project]/src/app/(app)/plan/page": [
+      "static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+      "static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2",
+      "static/media/6d74e39191e78e88-s.p.0fhiaplbf_4wa.woff2"
+    ]
+  },
+  "appUsingSizeAdjust": true,
+  "pagesUsingSizeAdjust": false
+}

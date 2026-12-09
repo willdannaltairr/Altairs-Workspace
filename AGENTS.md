@@ -24,23 +24,38 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 
 1. **Satu fase per putaran.** Baca `docs/peta-jalan.md`, catat langkah sebagai todo, kerjakan satu
    per satu, verifikasi, lalu laporkan. Jangan menyelesaikan beberapa fase sekaligus.
-2. **Jangan memprovisikan database pengguna.** Kamu menulis SQL di `db/migrations/` dan
-   `db/seed/`; pengguna menjalankannya sendiri lewat pgAdmin.
-3. **Jangan meminta atau menyimpan rahasia di chat.** Rahasia masuk `.env.local` lewat
+2. **Jangan memprovisikan database pengguna.** Kamu menulis SQL di `database/migrations/` dan
+   `database/seed/`; pengguna menjalankannya sendiri lewat pgAdmin.
+3. **Jangan meminta atau menyimpan rahasia di chat.** Rahasia masuk `web/.env.local` lewat
    `npm run setup` atau Environment Variables Vercel.
-4. **Verifikasi sebelum melapor.** `npm run lint`, `npm run typecheck`, `npm run build`,
-   `npm run check:sql`. Untuk UI, jalankan dev server dan ambil screenshot 1440 dan 375.
+4. **Verifikasi sebelum melapor.** Dari folder `web/`: `npm run lint`, `npm run typecheck`,
+   `npm run build`, `npm run check:sql`. Untuk UI, jalankan dev server dan ambil screenshot
+   1440 dan 375.
 5. **Commit granular** dengan Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), satu
    alasan per commit. Branch `develop` untuk integrasi; `feature/<nama>` hanya untuk fitur web.
 
+## Struktur folder
+
+```
+web/         aplikasi Next.js (UI web + route API + lib) — semua perintah npm dari sini
+database/    SQL: migrations/ + seed/
+media-api/   layanan scraper Express (deploy Render)
+desktop/     shell Electron
+mobile/      wrapper Capacitor Android
+docs/        dokumen proyek
+```
+
+Jangan memisahkan `web/src/app/api` ke folder lain: Next.js merutekan API dari `app/api` di
+dalam aplikasi yang sama. Memindahkannya berarti membuat server kedua.
+
 ## Batas arsitektur
 
-- Tidak ada SDK database di klien. Semua akses lewat server (`src/lib/db.ts`) memakai
+- Tidak ada SDK database di klien. Semua akses lewat server (`web/src/lib/db.ts`) memakai
   `DATABASE_URL` yang hanya ada di environment server.
 - RLS aktif tanpa policy. Jangan menambah policy tanpa mengubah dokumen arsitektur.
-- Next.js 16 memakai `src/proxy.ts`, bukan `middleware.ts`.
+- Next.js 16 memakai `web/src/proxy.ts`, bukan `middleware.ts`.
 - Scraper media hanya di `media-api/`; jangan menambahkan `@consumet/extensions` ke app web.
-- Warna dan jarak memakai token di `src/app/globals.css`; jangan menulis hex di komponen.
+- Warna dan jarak memakai token di `web/src/app/globals.css`; jangan menulis hex di komponen.
 - Komponen server secara default; `"use client"` hanya bila perlu.
 
 ## Jebakan yang sudah terbukti

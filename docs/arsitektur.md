@@ -33,8 +33,8 @@ Next.js merender UI dan menyajikan API dari proses yang sama. Untuk satu penggun
 `frontend/` dan `backend/` berarti dua deployment, dua set environment, dua titik gagal — tanpa
 keuntungan. Karena itu:
 
-- **frontend** = `src/app`, `src/components`
-- **backend web** = `src/app/api`, `src/lib`
+- **frontend** = `web/src/app`, `web/src/components`
+- **backend web** = `web/src/app/api`, `web/src/lib`
 - **backend terpisah** hanya `media-api`, karena scraper butuh proses Node panjang, cache di
   memori, dan tidak cocok dengan batas waktu serverless.
 
@@ -43,7 +43,7 @@ keuntungan. Karena itu:
 Aplikasi memakai **PostgreSQL biasa** lewat driver `postgres` (satu `DATABASE_URL`). Tidak ada
 SDK database, tidak ada REST API milik vendor, tidak ada ORM. Konsekuensinya disengaja:
 
-- Seluruh skema adalah SQL di `db/migrations/` — bisa dibaca, dijalankan lewat pgAdmin, dan
+- Seluruh skema adalah SQL di `database/migrations/` — bisa dibaca, dijalankan lewat pgAdmin, dan
   dipindah ke host mana pun (Supabase, Neon, Railway, Postgres lokal) tanpa mengubah kode.
 - Tidak ada fitur vendor yang perlu diemulasi: tidak ada RLS yang harus dipelihara, tidak ada
   `rpc()`, tidak ada Storage. Yang dipakai hanya fitur standar PostgreSQL (`jsonb`, enum,
@@ -175,10 +175,11 @@ dengan permintaan paralel.
 ## Struktur kode
 
 ```
-src/
-├─ app/
-│  ├─ (auth)/login/            satu-satunya halaman tanpa sesi
-│  ├─ (app)/                   semua halaman privat
+web/
+├─ src/
+│  ├─ app/
+│  │  ├─ (auth)/login/            satu-satunya halaman tanpa sesi
+│  │  ├─ (app)/                   semua halaman privat
 │  │  ├─ layout.tsx            ThemeProvider + Sidebar + Topbar + MobileTabs
 │  │  ├─ page.tsx              Dashboard
 │  │  └─ today/ … settings/    rute per modul
@@ -199,6 +200,14 @@ src/
 │  ├─ taste/presets.ts         ringkasan lima taste untuk UI
 │  └─ login-quote.ts           kutipan gerbang login
 └─ proxy.ts                    proteksi seluruh rute (konvensi Next 16)
+```
+
+Di luar `web/`, SQL tinggal terpisah:
+
+```
+database/
+├─ migrations/                 0001 … 0017, dijalankan pengguna lewat pgAdmin
+└─ seed/                       0001 … 0007, idempoten (on conflict do nothing)
 ```
 
 **Next.js 16:** `middleware.ts` sudah diganti `proxy.ts` dan berjalan di Node runtime. Jangan

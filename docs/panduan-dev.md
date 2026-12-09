@@ -72,14 +72,15 @@ Storage, Realtime, atau Data API. Yang dibutuhkan cuma satu connection string.
 1. Buat connection baru. Isi dari dialog Connect → **Session pooler**:
    host `aws-<n>-<region>.pooler.supabase.com`, port `5432`,
    user `postgres.<project-ref>`, password database, database `postgres`, SSL **Require**.
-2. Buka Query Tool, jalankan `db/migrations/0001_foundation.sql`, lalu `0002` … `0017` berurutan.
-3. Lanjutkan semua file di `db/seed/` (0001 → 0007).
+2. Buka Query Tool, jalankan `database/migrations/0001_foundation.sql`, lalu `0002` … `0017`
+   berurutan.
+3. Lanjutkan semua file di `database/seed/` (0001 → 0007).
 
 **psql (alternatif)**
 
 ```bash
-for f in db/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
-for f in db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+for f in database/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+for f in database/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
 Migrasi tidak memakai perintah khusus Supabase. Satu-satunya blok yang sadar vendor adalah
@@ -160,6 +161,7 @@ sungguhan. Tidak menyentuh database mana pun.
 ## Menjalankan aplikasi
 
 ```bash
+cd web
 npm run dev      # http://localhost:3000
 ```
 
@@ -252,7 +254,7 @@ Detail kontrak dan keamanan: [`media-api/README.md`](../media-api/README.md).
    Perintah ini memuat `.env.local`, mengunggah PNG kecil, membacanya kembali lewat URL
    bertanda tangan, lalu menghapusnya. Semua langkah harus lulus.
 
-Kredensial hanya dibaca server (`src/lib/storage.ts`). Bucket tetap private; browser menerima
+Kredensial hanya dibaca server (`web/src/lib/storage.ts`). Bucket tetap private; browser menerima
 pengalihan ke URL bertanda tangan 5 menit. CORS tidak diperlukan selama berkas disajikan lewat
 `<img src>` dan bukan `fetch()` lintas origin.
 
@@ -277,7 +279,7 @@ Salin pasangan kunci ke Environment Variables. `VAPID_SUBJECT` diisi `mailto:` a
 | Dashboard "Database belum tersambung" | `DATABASE_URL` kosong atau salah | Isi `.env.local`, restart dev |
 | Gagal koneksi `no pg_hba.conf entry` / `SSL required` | URL tanpa `?sslmode=require` | Tambahkan parameter itu |
 | `getaddrinfo ENOTFOUND` / connect timeout ke `db.*.supabase.co` | Host direct Supabase IPv6-saja | Ganti ke Session pooler (port 5432) |
-| `too many connections` | Pool terlalu besar untuk paket Free | Biarkan `max: 1` di `src/lib/db.ts` |
+| `too many connections` | Pool terlalu besar untuk paket Free | Biarkan `max: 1` di `web/src/lib/db.ts` |
 | `/api/health/db` sebagian false | Migrasi belum lengkap | Jalankan ulang migrasi yang tertinggal |
 | Build gagal `LayoutProps` | Memakai tipe global Next 16 di TypeScript versi lain | Gunakan `{ children }: { children: React.ReactNode }` |
 | Font taste tidak muncul | Font dimuat saat taste dipilih | Tunggu satu detik; cek tab Network |
@@ -293,7 +295,7 @@ Salin pasangan kunci ke Environment Variables. `VAPID_SUBJECT` diisi `mailto:` a
 
 - Nama file komponen `kebab-case.tsx`; ekspor PascalCase.
 - Komponen server secara default; `"use client"` hanya bila butuh state/effect/event.
-- Semua akses database lewat `src/lib/db.ts` (server-only).
+- Semua akses database lewat `web/src/lib/db.ts` (server-only).
 - Warna dan jarak memakai token; tidak ada hex di komponen.
 - Pesan error dalam bahasa Indonesia, menyebut langkah berikutnya.
 - Jangan menambah dependency tanpa alasan yang bisa dijelaskan dalam satu kalimat.

@@ -13,7 +13,7 @@ Status per 2026-12-07: **Fase 0 selesai**, Fase 1 sedang berjalan.
 tanpa database sungguhan.
 
 - [x] Scaffold Next.js 16 + TypeScript + Tailwind 4
-- [x] Struktur folder: `src/`, `db/`, `media-api/`, `docs/`, `scripts/`, `desktop/`, `mobile/`
+- [x] Struktur folder: `web/`, `database/`, `media-api/`, `docs/`, `desktop/`, `mobile/`
 - [x] Migrasi `0001`–`0017` + seed `0001`–`0007`
 - [x] `npm run check:sql` menjalankan seluruh SQL di PGlite (73 tabel, semua fungsi terpanggil)
 - [x] Gerbang password: scrypt + JWT + `proxy.ts` + rate limit
@@ -21,7 +21,7 @@ tanpa database sungguhan.
 - [x] `media-api` kerangka lengkap dengan proxy bertanda tangan
 - [x] `npm run setup`, `npm run secrets`, `.env.example`
 - [x] Migrasi `0017_lockdown` menutup Data API Supabase dari role `anon`/`authenticated`
-- [x] Lapisan storage B2: `src/lib/storage.ts`, `/api/storage/upload|file`, `npm run storage:check`
+- [x] Lapisan storage B2: `web/src/lib/storage.ts`, `/api/storage/upload|file`, `npm run storage:check`
 - [x] Endpoint `/api/keepalive` ber-token agar Supabase Free tidak pause
 - [x] Lint, typecheck, build hijau (27 rute)
 
