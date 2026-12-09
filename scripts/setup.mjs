@@ -84,9 +84,11 @@ const defaults = [
   ["AUTH_SECRET", ""],
   ["APP_PASSWORD_HASH", ""],
   ["SETTINGS_ENCRYPTION_KEY", ""],
-  ["CLOUDINARY_CLOUD_NAME", ""],
-  ["CLOUDINARY_API_KEY", ""],
-  ["CLOUDINARY_API_SECRET", ""],
+  ["B2_KEY_ID", ""],
+  ["B2_APPLICATION_KEY", ""],
+  ["B2_BUCKET_NAME", ""],
+  ["B2_REGION", ""],
+  ["B2_ENDPOINT", ""],
   ["VAPID_PUBLIC_KEY", ""],
   ["VAPID_PRIVATE_KEY", ""],
   ["VAPID_SUBJECT", "mailto:kamu@email.com"],
@@ -156,7 +158,7 @@ const missing = ["DATABASE_URL"].filter((key) => !map.get(key));
 
 console.log(`\n${ENV_PATH} siap.`);
 if (missing.length) {
-  console.log(`Masih kosong (isi setelah layanan Aiven dibuat): ${missing.join(", ")}`);
+  console.log(`Masih kosong (isi setelah project Supabase dibuat): ${missing.join(", ")}`);
 }
 console.log("\nJalankan SQL di db/migrations (0001→0017) lalu db/seed lewat pgAdmin, kemudian:");
 console.log("  npm run dev   → http://localhost:3000\n");
