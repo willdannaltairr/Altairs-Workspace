@@ -5,6 +5,11 @@
 export const DOMAINS = ["career", "body", "mind", "spirit", "wealth", "relationship", "craft"] as const;
 export type Domain = (typeof DOMAINS)[number];
 
+export type DailyResult<T> =
+  | { state: "unconfigured" }
+  | { state: "error"; message: string }
+  | { state: "ready"; data: T };
+
 export type HabitRow = {
   id: string;
   name: string;

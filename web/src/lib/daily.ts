@@ -3,6 +3,7 @@ import { getProfile } from "./profile";
 import type {
   CalendarDay,
   ConstraintRow,
+  DailyResult,
   HabitRow,
   JournalRow,
   RewardRow,
@@ -14,6 +15,7 @@ export { DOMAINS } from "./daily-types";
 export type {
   CalendarDay,
   ConstraintRow,
+  DailyResult,
   Domain,
   HabitRow,
   JournalRow,
@@ -32,11 +34,6 @@ export async function getTodayDate(): Promise<string> {
     return localDate();
   }
 }
-
-export type DailyResult<T> =
-  | { state: "unconfigured" }
-  | { state: "error"; message: string }
-  | { state: "ready"; data: T };
 
 function failure<T>(error: unknown): DailyResult<T> {
   return { state: "error", message: error instanceof Error ? error.message : String(error) };
