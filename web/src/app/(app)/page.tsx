@@ -14,6 +14,7 @@ import {
 } from "@/components/dashboard/widgets";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { BalanceOrb } from "@/components/balance/balance-orb";
+import { WidgetOrder } from "@/components/dashboard/widget-order";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,12 @@ export default async function DashboardPage() {
     <>
       <PageHeader total={balanceTotal} />
 
+      <WidgetOrder
+        sections={[
+          {
+            id: "hero",
+            label: t("today"),
+            node: (
       <section className="hero-grid">
         <article className="hero-card">
           <div className="hero-top">
@@ -87,7 +94,12 @@ export default async function DashboardPage() {
           )}
         </article>
       </section>
-
+            ),
+          },
+          {
+            id: "balance",
+            label: t("balance"),
+            node: (
       <section className="balance-grid">
         <Panel
           title={t("balance")}
@@ -129,7 +141,12 @@ export default async function DashboardPage() {
           )}
         </Panel>
       </section>
-
+            ),
+          },
+          {
+            id: "quick",
+            label: t("tasks"),
+            node: (
       <section className="three-grid">
         <Panel title={t("tasks")} action={<Link href="/today" className="panel-link">{t("all")}</Link>}>
           {data.tasks.length === 0 ? (
@@ -189,7 +206,12 @@ export default async function DashboardPage() {
           )}
         </Panel>
       </section>
-
+            ),
+          },
+          {
+            id: "media",
+            label: t("continue"),
+            node: (
       <section className="two-grid">
         <Panel title={t("continue")} action={<Link href="/library" className="panel-link">{navT("library")}</Link>}>
           {data.continue_media.length === 0 ? (
@@ -225,6 +247,10 @@ export default async function DashboardPage() {
           )}
         </Panel>
       </section>
+            ),
+          },
+        ]}
+      />
 
       <style>{`
         .hero-grid { display: grid; gap: var(--space-6); }
