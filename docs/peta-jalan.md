@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -81,14 +81,14 @@ centang habit menaikkan XP sekali saja; reward ditolak saat disiplin belum cukup
 
 **Tujuan:** tempat berpikir yang tidak kalah dari Obsidian untuk kebutuhan pribadi.
 
-- Editor TipTap: slash menu, tabel, checklist, gambar, kode
-- Autosave + riwayat versi (maksimal 20 per catatan)
-- `[[wiki-link]]` dengan autocomplete, backlink, embed
-- Tag, folder, pencarian full-text + trigram
-- Graph catatan (canvas, d3-force), bisa difilter
-- Quick capture `Alt+Space` → inbox → klasifikasi
-- Study: kursus, pelajaran, materi, sesi, progres, flashcard
-- Dikte: Web Speech API, fallback `/api/ai/transcribe` (chunk 60 detik)
+- [x] Editor TipTap: slash menu, tabel, checklist, gambar (B2), kode — toolbar + `/` + `[[`
+- [x] Autosave (debounce) + riwayat versi (maksimal 20 per catatan, bisa dipulihkan)
+- [x] `[[wiki-link]]` dengan autocomplete, backlink dari `note_links`, embed `![[...]]`
+- [x] Tag, folder, pencarian full-text + trigram (`search_notes` SQL)
+- [x] Graph catatan (canvas, d3-force) di `/notes/graph`, bisa difilter judul/folder
+- [x] Quick capture `Alt+Space` → modal → inbox → klasifikasi menjadi catatan (`Ctrl+K` tetap palette)
+- [x] Study: kursus, pelajaran, sesi, progres otomatis, flashcard SM-2 sederhana
+- [x] Dikte: Web Speech API, fallback MediaRecorder chunk 60 detik → `/api/ai/transcribe`
 
 **Kriteria selesai:** menulis catatan, menautkannya, menemukannya lewat pencarian, dan
 melihatnya di graph. Tidak ada tulisan yang hilang setelah reload.
