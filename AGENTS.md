@@ -22,12 +22,23 @@ Dokumen ini mengikat setiap sesi di repo ini — termasuk sesi agent berikutnya.
 
 ## Cara kerja
 
-1. **Satu fase per putaran.** Baca `docs/peta-jalan.md`, catat langkah sebagai todo, kerjakan satu
-   per satu, verifikasi, lalu laporkan. Jangan menyelesaikan beberapa fase sekaligus.
-2. **Jangan memprovisikan database pengguna.** Kamu menulis SQL di `database/migrations/` dan
-   `database/seed/`; pengguna menjalankannya sendiri lewat pgAdmin.
+> **Diubah atas instruksi pemilik (2026-12-09): proyek ini full-agent.** Agent diberi izin
+> mengubah dan menambah apa pun di seluruh repo, menjalankan migrasi ke `DATABASE_URL`
+> terkonfigurasi, dan mengerjakan fase-fase peta jalan berurutan sampai tuntas tanpa menunggu
+> persetujuan per fase. Pemilik hanya dilibatkan untuk hal yang memang hanya bisa olehnya
+> (akun eksternal, nilai env manual, reset password database). Pengaman yang tetap berlaku:
+> rahasia tidak pernah dicetak ke log/chat, migrasi yang sudah dijalankan tidak ditulis ulang
+> (buat migrasi baru), dan verifikasi wajib sebelum melapor.
+
+1. **Kerjakan berurutan sampai tuntas.** Baca `docs/peta-jalan.md`, catat langkah sebagai todo,
+   kerjakan fase demi fase, verifikasi tiap fase, lalu lanjut tanpa menunggu — kecuali bila
+   terblokir hal yang hanya pemilik yang bisa (kredensial/akun eksternal).
+2. **Agent menjalankan migrasi.** SQL tetap ditulis di `database/migrations/` dan
+   `database/seed/`; agent menjalankannya ke `DATABASE_URL` terkonfigurasi (mis. lewat
+   `npm run db:migrate` dari `web/`) lalu memverifikasi hasilnya (jumlah tabel, dashboard).
+   Dilarang menulis ulang migrasi yang sudah tercatat di `schema_migrations` — buat migrasi baru.
 3. **Jangan meminta atau menyimpan rahasia di chat.** Rahasia masuk `web/.env.local` lewat
-   `npm run setup` atau Environment Variables Vercel.
+   `npm run setup` atau Environment Variables Vercel dan tidak pernah dicetak ke output.
 4. **Verifikasi sebelum melapor.** Dari folder `web/`: `npm run lint`, `npm run typecheck`,
    `npm run build`, `npm run check:sql`. Untuk UI, jalankan dev server dan ambil screenshot
    1440 dan 375.

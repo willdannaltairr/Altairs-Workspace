@@ -60,8 +60,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           gap: var(--space-6);
           align-content: start;
         }
-        /* Ruang ekstra hanya saat notch tampil, agar tidak menimpa judul halaman. */
+        /* Ruang ekstra hanya saat notch tampil, agar tidak menimpa judul halaman.
+           Di mobile notch membungkus dua baris, jadi ruangnya lebih besar. */
         .app-main:has(.notch) .app-content { padding-top: calc(var(--space-6) + 44px); }
+        @media (max-width: 640px) {
+          .app-main:has(.notch) .app-content { padding-top: calc(var(--space-6) + 92px); }
+        }
         @media (min-width: 1024px) {
           .app-main { padding-bottom: 0; }
           .app-content { padding: var(--space-8); }

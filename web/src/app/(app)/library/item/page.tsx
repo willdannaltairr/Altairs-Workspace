@@ -97,7 +97,16 @@ export default async function LibraryItemPage({
           ) : (
             <Panel title={selected ? `${t("nowPlaying")} — ${selected.title}` : t("episodes")}>
               {selected && sourcesRes?.configured ? (
-                <VideoPlayer sources={sourcesRes.data.sources} track={track} startPercent={shelfItem?.percent ?? null} />
+                <VideoPlayer
+                  sources={sourcesRes.data.sources}
+                  subtitles={sourcesRes.data.subtitles.map((s) => ({
+                    url: typeof s.url === "string" ? s.url : "",
+                    lang: typeof s.lang === "string" ? s.lang : "id",
+                    label: typeof s.lang === "string" ? s.lang : "Subtitle",
+                  })).filter((s) => s.url)}
+                  track={track}
+                  startPercent={shelfItem?.percent ?? null}
+                />
               ) : selected ? (
                 <p className="muted item-notice" role="status">{sourcesRes && !sourcesRes.configured ? sourcesRes.error : t("noSources")}</p>
               ) : (

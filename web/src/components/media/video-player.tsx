@@ -14,7 +14,9 @@ type TrackInfo = {
   unit: number | null;
 };
 
-export function VideoPlayer({ sources, track, startPercent }: { sources: PlaySource[]; track: TrackInfo; startPercent?: number | null }) {
+export type VideoSubtitle = { url: string; lang: string; label: string };
+
+export function VideoPlayer({ sources, subtitles = [], track, startPercent }: { sources: PlaySource[]; subtitles?: VideoSubtitle[]; track: TrackInfo; startPercent?: number | null }) {
   const t = useTranslations("media");
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<{ destroy: () => void; levels?: Array<{ height?: number; bitrate?: number }> } | null>(null);
@@ -101,7 +103,11 @@ export function VideoPlayer({ sources, track, startPercent }: { sources: PlaySou
         }}
         onEnded={() => saveProgress(100, "completed")}
         aria-label={track.title}
-      />
+      >
+        {subtitles.map((sub, i) => (
+          <track key={`${sub.lang}-${i}`} kind="subtitles" src={sub.url} srcLang={sub.lang} label={sub.label} default={i === 0} />
+        ))}
+      </video>
       {error ? <p className="player-error" role="alert">{error}</p> : null}
       <div className="player-controls">
         <label className="player-field">
