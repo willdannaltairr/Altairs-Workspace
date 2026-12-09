@@ -78,11 +78,54 @@ export function PrayerPanel() {
     setCityOverride(id);
   }
 
+  async function scheduleNative(): Promise<boolean> {
+    try {
+      const { Capacitor } = await import("@capacitor/core");
+      if (!Capacitor.isNativePlatform()) return false;
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      const permission = await LocalNotifications.requestPermissions();
+      if (permission.display !== "granted") return false;
+      const ids = ORDER.map((_, i) => i + 1);
+      await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) }).catch(() => undefined);
+      const nowMs = Date.now();
+      const upcoming = ORDER.map((name, i) => ({ name, at: schedule[name], id: i + 1 })).filter((p) => p.at.getTime() > nowMs);
+      if (upcoming.length > 0) {
+        await LocalNotifications.schedule({
+          notifications: upcoming.map((p) => ({
+            id: p.id,
+            title: `${LABELS[p.name]} — ${t("prayerTime")}`,
+            body: t("prayerTimeBody"),
+            schedule: { at: p.at },
+          })),
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function cancelNative() {
+    try {
+      const { Capacitor } = await import("@capacitor/core");
+      if (!Capacitor.isNativePlatform()) return;
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      await LocalNotifications.cancel({ notifications: ORDER.map((_, i) => ({ id: i + 1 })) }).catch(() => undefined);
+    } catch {
+      // Pembatalan browser di bawah tetap berlaku.
+    }
+  }
+
   async function toggleNotify() {
     if (!notifyOn) {
-      if (!("Notification" in window)) return;
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") return;
+      const nativeOk = await scheduleNative();
+      if (!nativeOk) {
+        if (!("Notification" in window)) return;
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") return;
+      }
+    } else {
+      await cancelNative();
     }
     const nextValue = !notifyOn;
     try {
