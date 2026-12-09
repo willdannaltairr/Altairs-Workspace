@@ -13,6 +13,7 @@ import {
   formatIdr,
 } from "@/components/dashboard/widgets";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
+import { BalanceOrb } from "@/components/balance/balance-orb";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -103,6 +104,7 @@ export default async function DashboardPage() {
                 <span className="balance-number">{balanceTotal === null || balanceTotal === undefined ? "—" : Math.round(balanceTotal)}</span>
                 <span className="muted">{t("harmonicMean")}</span>
               </div>
+              <BalanceOrb score={balanceTotal ?? null} />
               <DomainLegend scores={data.balance?.domains ?? {}} />
               <p className="balance-note muted">{t("harmonicNote")}</p>
             </div>
