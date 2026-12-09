@@ -23,57 +23,60 @@ import {
   Wallet,
   Wind,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const GROUPS: Array<{
-  label: string;
-  items: Array<{ href: string; label: string; icon: typeof House }>;
+  labelKey: string;
+  items: Array<{ href: string; labelKey: string; icon: typeof House }>;
 }> = [
   {
-    label: "Hari ini",
+    labelKey: "groupToday",
     items: [
-      { href: "/", label: "Dashboard", icon: House },
-      { href: "/today", label: "Today", icon: ListChecks },
-      { href: "/calendar", label: "Kalender", icon: CalendarDays },
-      { href: "/habits", label: "Habit", icon: Flame },
-      { href: "/routines", label: "Rutinitas", icon: Wind },
-      { href: "/constraints", label: "Batas", icon: Target },
+      { href: "/", labelKey: "dashboard", icon: House },
+      { href: "/today", labelKey: "today", icon: ListChecks },
+      { href: "/calendar", labelKey: "calendar", icon: CalendarDays },
+      { href: "/habits", labelKey: "habits", icon: Flame },
+      { href: "/routines", labelKey: "routines", icon: Wind },
+      { href: "/constraints", labelKey: "constraints", icon: Target },
     ],
   },
   {
-    label: "Arah",
+    labelKey: "groupDirection",
     items: [
-      { href: "/goals", label: "Goals", icon: Goal },
-      { href: "/projects", label: "Proyek", icon: FolderKanban },
-      { href: "/plan", label: "Rencana", icon: Compass },
-      { href: "/becoming", label: "Menjadi", icon: Dumbbell },
-      { href: "/journal", label: "Jurnal", icon: NotebookPen },
-      { href: "/reviews", label: "Review", icon: ChartNoAxesCombined },
+      { href: "/goals", labelKey: "goals", icon: Goal },
+      { href: "/projects", labelKey: "projects", icon: FolderKanban },
+      { href: "/plan", labelKey: "plan", icon: Compass },
+      { href: "/becoming", labelKey: "becoming", icon: Dumbbell },
+      { href: "/journal", labelKey: "journal", icon: NotebookPen },
+      { href: "/reviews", labelKey: "reviews", icon: ChartNoAxesCombined },
     ],
   },
   {
-    label: "Pikiran",
+    labelKey: "groupMind",
     items: [
-      { href: "/notes", label: "Catatan", icon: BookOpen },
-      { href: "/study", label: "Study", icon: GraduationCap },
-      { href: "/library", label: "Library", icon: Library },
+      { href: "/notes", labelKey: "notes", icon: BookOpen },
+      { href: "/study", labelKey: "study", icon: GraduationCap },
+      { href: "/library", labelKey: "library", icon: Library },
     ],
   },
   {
-    label: "Hidup",
+    labelKey: "groupLife",
     items: [
-      { href: "/finance", label: "Keuangan", icon: Wallet },
-      { href: "/showcase", label: "Showcase", icon: Sparkles },
-      { href: "/tastes", label: "Taste", icon: Palette },
+      { href: "/finance", labelKey: "finance", icon: Wallet },
+      { href: "/showcase", labelKey: "showcase", icon: Sparkles },
+      { href: "/tastes", labelKey: "tastes", icon: Palette },
     ],
   },
   {
-    label: "Sistem",
-    items: [{ href: "/settings", label: "Settings", icon: Settings }],
+    labelKey: "groupSystem",
+    items: [{ href: "/settings", labelKey: "settings", icon: Settings }],
   },
 ];
 
 export function Sidebar() {
+  const t = useTranslations("nav");
+  const shell = useTranslations("shell");
   const pathname = usePathname();
 
   return (
@@ -84,14 +87,14 @@ export function Sidebar() {
         </span>
         <div>
           <p className="brand-name">Altair&apos;s Workspace</p>
-          <p className="brand-sub">hidup seimbang</p>
+          <p className="brand-sub">{t("brandSub")}</p>
         </div>
       </div>
 
-      <nav className="sidebar-nav" aria-label="Navigasi utama">
+      <nav className="sidebar-nav" aria-label={shell("mainNav")}>
         {GROUPS.map((group) => (
-          <div key={group.label} className="sidebar-group">
-            <p className="eyebrow sidebar-label">{group.label}</p>
+          <div key={group.labelKey} className="sidebar-group">
+            <p className="eyebrow sidebar-label">{t(group.labelKey)}</p>
             <ul>
               {group.items.map((item) => {
                 const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -104,7 +107,7 @@ export function Sidebar() {
                       aria-current={active ? "page" : undefined}
                     >
                       <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </Link>
                   </li>
                 );

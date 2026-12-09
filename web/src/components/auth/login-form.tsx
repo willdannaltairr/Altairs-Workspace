@@ -2,9 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 export function LoginForm() {
+  const t = useTranslations("login");
   const router = useRouter();
   const params = useSearchParams();
   const [password, setPassword] = useState("");
@@ -27,7 +29,7 @@ export function LoginForm() {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? "Gagal masuk. Coba lagi.");
+        setError(data?.error ?? t("errorGeneric"));
         // Kosongkan isian agar percobaan berikutnya tidak menempelkan teks baru
         // ke password lama, lalu kembalikan fokus ke kolom.
         setPassword("");
@@ -40,7 +42,7 @@ export function LoginForm() {
       router.replace(target);
       router.refresh();
     } catch {
-      setError("Tidak bisa menghubungi server. Periksa koneksi.");
+      setError(t("errorNetwork"));
       setBusy(false);
     }
   }
@@ -48,7 +50,7 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="login-form" noValidate>
       <label className="label" htmlFor="password">
-        Password
+        {t("passwordLabel")}
       </label>
       <input
         ref={inputRef}
@@ -71,7 +73,7 @@ export function LoginForm() {
       </p>
 
       <button type="submit" className="btn btn-primary login-submit" disabled={busy || !password}>
-        {busy ? "Memeriksa…" : "Masuk"}
+        {busy ? t("checking") : t("submit")}
       </button>
 
       <style>{`

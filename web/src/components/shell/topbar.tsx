@@ -2,29 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { Command, Moon, Palette, Sun } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "@/components/theme/theme-provider";
 import { TASTE_PRESETS } from "@/lib/taste/presets";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { LocaleSwitcher } from "@/components/shell/locale-switcher";
+
+const INTL_LOCALE: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", ru: "ru-RU" };
 
 export function Topbar() {
+  const t = useTranslations("shell");
+  const locale = useLocale();
   const { mode, toggleMode, taste, setTaste } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tasteOpen, setTasteOpen] = useState(false);
   const [clock, setClock] = useState<string>("");
 
   useEffect(() => {
+    const timeZone = document.cookie.match(/altair-timezone=([^;]+)/)?.[1] ?? "Asia/Jakarta";
     const tick = () =>
       setClock(
-        new Intl.DateTimeFormat("id-ID", {
+        new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "id-ID", {
           hour: "2-digit",
           minute: "2-digit",
-          timeZone: "Asia/Jakarta",
+          timeZone: decodeURIComponent(timeZone),
         }).format(new Date()),
       );
     tick();
     const timer = window.setInterval(tick, 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -49,24 +56,25 @@ export function Topbar() {
           type="button"
           className="topbar-search"
           onClick={() => setPaletteOpen(true)}
-          aria-label="Buka pencarian dan perintah"
+          aria-label={t("searchLabel")}
         >
           <Command size={15} aria-hidden="true" />
-          <span>Cari atau perintah…</span>
+          <span>{t("search")}</span>
           <kbd>Ctrl K</kbd>
         </button>
 
         <div className="topbar-right">
-          <span className="topbar-clock" aria-label="Waktu sekarang di Jakarta">
-            {clock} <span className="muted">WIB</span>
+          <span className="topbar-clock" aria-label={t("clockLabel")}>
+            {clock}
           </span>
+          <LocaleSwitcher />
 
           <div className="taste-wrap">
             <button
               type="button"
               className="icon-btn"
               onClick={() => setTasteOpen((open) => !open)}
-              aria-label="Ganti taste tampilan"
+              aria-label={t("tasteLabel")}
               aria-expanded={tasteOpen}
               aria-haspopup="menu"
             >
@@ -101,7 +109,7 @@ export function Topbar() {
                   </button>
                 ))}
                 <a href="/tastes" className="taste-all">
-                  Kelola semua taste →
+                  {t("manageTastes")}
                 </a>
               </div>
             ) : null}
@@ -111,13 +119,13 @@ export function Topbar() {
             type="button"
             className="icon-btn"
             onClick={toggleMode}
-            aria-label={mode === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+            aria-label={mode === "dark" ? t("darkOn") : t("darkOff")}
           >
             {mode === "dark" ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
           </button>
 
           <form action="/api/auth/logout" method="post">
-            <button type="submit" className="icon-btn" aria-label="Keluar">
+            <button type="submit" className="icon-btn" aria-label={t("logout")}>
               {/* Ikon pintu dibuat inline agar tidak menambah import */}
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

@@ -1,32 +1,31 @@
 "use client";
 
 import { Check, Moon, Palette, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "@/components/theme/theme-provider";
 import { TASTE_PRESETS } from "@/lib/taste/presets";
 
 export default function TastesPage() {
+  const t = useTranslations("tastes");
   const { taste, setTaste, mode, setMode } = useTheme();
 
   return (
     <>
       <header className="taste-header">
         <div>
-          <p className="eyebrow">My Taste</p>
-          <h1 className="taste-title">Tampilan, sesuai selera</h1>
-          <p className="muted taste-sub">
-            Satu aplikasi, beberapa dunia. Taste menukar warna, tipografi, bentuk, dan tekstur —
-            data dan fitur tetap sama.
-          </p>
+          <p className="eyebrow">{t("eyebrow")}</p>
+          <h1 className="taste-title">{t("title")}</h1>
+          <p className="muted taste-sub">{t("sub")}</p>
         </div>
 
-        <div className="mode-switch" role="group" aria-label="Mode warna">
+        <div className="mode-switch" role="group" aria-label={t("colorMode")}>
           <button
             type="button"
             className={`mode-btn${mode === "dark" ? " mode-btn-active" : ""}`}
             onClick={() => setMode("dark")}
             aria-pressed={mode === "dark"}
           >
-            <Moon size={15} aria-hidden="true" /> Gelap
+            <Moon size={15} aria-hidden="true" /> {t("dark")}
           </button>
           <button
             type="button"
@@ -34,7 +33,7 @@ export default function TastesPage() {
             onClick={() => setMode("light")}
             aria-pressed={mode === "light"}
           >
-            <Sun size={15} aria-hidden="true" /> Terang
+            <Sun size={15} aria-hidden="true" /> {t("light")}
           </button>
         </div>
       </header>
@@ -88,10 +87,10 @@ export default function TastesPage() {
                   >
                     {active ? (
                       <>
-                        <Check size={14} aria-hidden="true" /> Aktif
+                        <Check size={14} aria-hidden="true" /> {t("active")}
                       </>
                     ) : (
-                      "Pakai"
+                      t("use")
                     )}
                   </button>
                 </div>
@@ -104,12 +103,8 @@ export default function TastesPage() {
       <section className="taste-next">
         <Palette size={18} aria-hidden="true" />
         <div>
-          <h2 className="taste-next-title">Taste milikmu sendiri</h2>
-          <p className="muted">
-            Pengaturan untuk membuat taste baru sudah disiapkan di database (tabel{" "}
-            <code>tastes</code>): palet, pasangan font, radius, tekstur, dan scene 3D. Antarmuka
-            pembuatnya masuk di fase 2 bersama pengaturan profil.
-          </p>
+          <h2 className="taste-next-title">{t("nextTitle")}</h2>
+          <p className="muted">{t("nextBody")}</p>
         </div>
       </section>
 

@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import { quoteForToday } from "@/lib/login-quote";
+import { getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = { title: "Masuk" };
 export const dynamic = "force-dynamic";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const t = await getTranslations("login");
   // Tanggal dihitung di server utility; halaman ini dirender per permintaan.
   const quote = quoteForToday();
 
@@ -18,25 +20,21 @@ export default function LoginPage() {
           <p>“{quote.text}”</p>
           <cite>— {quote.author}</cite>
         </blockquote>
-        <p className="login-aside-note">
-          Satu tempat untuk hidup yang seimbang: ritme, tujuan, catatan, dan karya.
-        </p>
+        <p className="login-aside-note">{t("asideNote")}</p>
       </section>
 
       <section className="login-panel">
         <div className="login-card rise">
           <header>
-            <p className="eyebrow">Gerbang pribadi</p>
+            <p className="eyebrow">{t("eyebrow")}</p>
             <h1 className="login-title">Altair&apos;s Workspace</h1>
-            <p className="muted login-subtitle">
-              Hanya untuk satu orang. Masukkan password untuk melanjutkan.
-            </p>
+            <p className="muted login-subtitle">{t("subtitle")}</p>
           </header>
           <Suspense fallback={<div className="login-skeleton" aria-hidden="true" />}>
             <LoginForm />
           </Suspense>
           <footer className="login-foot">
-            <span className="muted">Data pribadi · tanpa akun publik</span>
+            <span className="muted">{t("foot")}</span>
           </footer>
         </div>
       </section>

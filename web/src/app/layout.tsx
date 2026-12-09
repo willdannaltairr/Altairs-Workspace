@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter, Noto_Sans_JP } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import "./globals.css";
 
 const instrument = Instrument_Serif({
@@ -57,10 +59,12 @@ const themeInit = `(function(){try{
   document.documentElement.dataset.taste=t;
 }catch(e){document.documentElement.dataset.mode="dark";document.documentElement.dataset.taste="noir";}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
     <html
-      lang="id"
+      lang={locale}
       data-mode="dark"
       data-taste="noir"
       className={`${instrument.variable} ${inter.variable} ${notoJp.variable}`}
@@ -69,7 +73,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

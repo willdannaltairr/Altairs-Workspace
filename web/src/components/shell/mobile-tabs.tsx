@@ -3,21 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot, House, ListChecks, BookOpen, Library } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/today", label: "Today", icon: ListChecks },
-  { href: "/notes", label: "Catatan", icon: BookOpen },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/jarvis", label: "Jarvis", icon: Bot },
+  { href: "/", labelKey: "home", icon: House },
+  { href: "/today", labelKey: "today", icon: ListChecks },
+  { href: "/notes", labelKey: "notes", icon: BookOpen },
+  { href: "/library", labelKey: "library", icon: Library },
+  { href: "/jarvis", labelKey: "jarvis", icon: Bot },
 ] as const;
 
 export function MobileTabs() {
+  const t = useTranslations("shell");
+  const nav = useTranslations("nav");
   const pathname = usePathname();
 
   return (
-    <nav className="mobile-tabs" aria-label="Navigasi bawah">
+    <nav className="mobile-tabs" aria-label={t("mobileNav")}>
       {TABS.map((tab) => {
         const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
         const Icon = tab.icon;
@@ -29,7 +32,7 @@ export function MobileTabs() {
             aria-current={active ? "page" : undefined}
           >
             <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span>{tab.label}</span>
+            <span>{tab.labelKey === "home" ? t("home") : nav(tab.labelKey)}</span>
           </Link>
         );
       })}

@@ -6,7 +6,7 @@ const DOMAINS = [
   { key: "mind", label: "Mind" },
   { key: "spirit", label: "Spirit" },
   { key: "wealth", label: "Wealth" },
-  { key: "relationship", label: "Relasi" },
+  { key: "relationship", label: "Relationship" },
   { key: "craft", label: "Craft" },
 ] as const;
 
@@ -54,7 +54,7 @@ export function LevelRing({ level, totalXp, nextXp }: { level: number; totalXp: 
   );
 }
 
-export function BalanceRadar({ scores }: { scores: Record<string, number | null> }) {
+export function BalanceRadar({ scores, ariaLabel }: { scores: Record<string, number | null>; ariaLabel?: string }) {
   const size = 220;
   const center = size / 2;
   const maxRadius = 82;
@@ -74,7 +74,7 @@ export function BalanceRadar({ scores }: { scores: Record<string, number | null>
   );
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="balance-radar" role="img" aria-label="Radar keseimbangan tujuh domain">
+    <svg viewBox={`0 0 ${size} ${size}`} className="balance-radar" role="img" aria-label={ariaLabel ?? "Balance radar"}>
       {grid.map((points, index) => (
         <polygon key={index} points={points} fill="none" stroke="var(--border)" strokeWidth="0.75" />
       ))}

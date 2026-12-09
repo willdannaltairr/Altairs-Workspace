@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, CircleCheck, ExternalLink } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -53,7 +54,8 @@ const GROUPS: Array<{ title: string; items: EnvItem[] }> = [
   },
 ];
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const t = await getTranslations("settings");
   const status = GROUPS.map((group) => ({
     ...group,
     items: group.items.map((item) => ({ ...item, set: Boolean(process.env[item.key]) })),
@@ -67,14 +69,12 @@ export default function SettingsPage() {
     <>
       <header className="settings-head">
         <div>
-          <p className="eyebrow">Settings</p>
-          <h1 className="settings-title">Pengaturan</h1>
-          <p className="muted settings-sub">
-            Status konfigurasi server. Nilai rahasia tidak pernah ditampilkan — hanya ada atau tidak ada.
-          </p>
+          <p className="eyebrow">{t("eyebrow")}</p>
+          <h1 className="settings-title">{t("title")}</h1>
+          <p className="muted settings-sub">{t("sub")}</p>
         </div>
         <Link href="/api/health/db" className="btn btn-ghost" target="_blank">
-          Cek database <ExternalLink size={14} aria-hidden="true" />
+          {t("checkDb")} <ExternalLink size={14} aria-hidden="true" />
         </Link>
       </header>
 
@@ -82,19 +82,16 @@ export default function SettingsPage() {
         <div className="notice notice-warn">
           <AlertTriangle size={17} aria-hidden="true" />
           <div>
-            <p className="notice-title">{requiredMissing.length} kunci wajib belum diisi</p>
-            <p className="muted notice-body">
-              Jalankan <code>npm run setup</code> di folder project, lalu isi <code>DATABASE_URL</code>{" "}
-              dari dialog Connect Supabase. Petunjuk lengkap ada di <code>docs/panduan-dev.md</code>.
-            </p>
+            <p className="notice-title">{t("missingTitle", { count: requiredMissing.length })}</p>
+            <p className="muted notice-body">{t("missingBody")}</p>
           </div>
         </div>
       ) : (
         <div className="notice notice-ok">
           <CircleCheck size={17} aria-hidden="true" />
           <div>
-            <p className="notice-title">Konfigurasi wajib lengkap</p>
-            <p className="muted notice-body">Semua kunci yang dibutuhkan untuk berjalan sudah terisi.</p>
+            <p className="notice-title">{t("okTitle")}</p>
+            <p className="muted notice-body">{t("okBody")}</p>
           </div>
         </div>
       )}
@@ -110,12 +107,12 @@ export default function SettingsPage() {
                   <div className="env-main">
                     <p className="env-label">
                       {item.label}
-                      {item.required ? <span className="env-required">wajib</span> : null}
+                      {item.required ? <span className="env-required">{t("required")}</span> : null}
                     </p>
                     <p className="env-hint muted">{item.hint}</p>
                   </div>
                   <span className={`env-state${item.set ? " env-state-ok" : ""}`}>
-                    {item.set ? "terisi" : "kosong"}
+                    {item.set ? t("set") : t("empty")}
                   </span>
                 </li>
               ))}
@@ -124,29 +121,18 @@ export default function SettingsPage() {
         ))}
 
         <article className="settings-card">
-          <h2 className="settings-card-title">Tampilan & identitas</h2>
+          <h2 className="settings-card-title">{t("appearanceTitle")}</h2>
           <p className="muted settings-note">
-            Tema dan mode warna diatur dari tombol di bilah atas atau halaman{" "}
-            <Link href="/tastes">My Taste</Link>. Pilihan disimpan di perangkat dan cookie agar
-            tidak berkedip saat dimuat.
-          </p>
-          <p className="muted settings-note">
-            Profil (nama, zona waktu, target tidur, jumlah makan, target air) tersimpan di tabel{" "}
-            <code>profiles</code>. Formulirnya masuk bersama fase 2.
+            {t("appearanceNote")}{" "}
+            <Link href="/tastes">My Taste</Link>
           </p>
         </article>
 
         <article className="settings-card">
-          <h2 className="settings-card-title">Password</h2>
-          <p className="muted settings-note">
-            Password disimpan sebagai hash scrypt di <code>.env.local</code> (lokal) atau environment
-            Vercel (produksi). Untuk mengganti:
-          </p>
+          <h2 className="settings-card-title">{t("passwordTitle")}</h2>
+          <p className="muted settings-note">{t("passwordNote")}</p>
           <pre className="settings-code">npm run setup -- --rotate-password &quot;password-baru&quot;</pre>
-          <p className="muted settings-note">
-            Setelah database aktif, hash juga bisa disimpan di <code>app_settings</code> agar
-            pergantian password cukup lewat aplikasi. Sampai saat itu, env adalah sumbernya.
-          </p>
+          <p className="muted settings-note">{t("passwordAfter")}</p>
         </article>
       </section>
 

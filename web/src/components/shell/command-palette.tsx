@@ -20,6 +20,7 @@ import {
   Settings,
   Wallet,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "@/components/theme/theme-provider";
 
 type Item = {
@@ -33,6 +34,8 @@ type Item = {
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
+  const nav = useTranslations("nav");
+  const t = useTranslations("palette");
   const { toggleMode, setTaste } = useTheme();
   const [search, setSearch] = useState("");
 
@@ -51,22 +54,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     };
 
     return [
-      { id: "go-home", label: "Dashboard", group: "Pergi", icon: House, run: go("/") },
-      { id: "go-today", label: "Today", group: "Pergi", icon: ListChecks, run: go("/today") },
-      { id: "go-calendar", label: "Kalender", group: "Pergi", icon: CalendarDays, run: go("/calendar") },
-      { id: "go-habits", label: "Habit", group: "Pergi", icon: Flame, run: go("/habits") },
-      { id: "go-goals", label: "Goals", group: "Pergi", icon: Goal, run: go("/goals") },
-      { id: "go-projects", label: "Proyek", group: "Pergi", icon: FolderKanban, run: go("/projects") },
-      { id: "go-notes", label: "Catatan", group: "Pergi", icon: BookOpen, run: go("/notes") },
-      { id: "go-library", label: "Library", group: "Pergi", icon: Library, run: go("/library") },
-      { id: "go-finance", label: "Keuangan", group: "Pergi", icon: Wallet, run: go("/finance") },
-      { id: "go-jarvis", label: "Jarvis", group: "Pergi", icon: Bot, run: go("/jarvis") },
-      { id: "go-tastes", label: "My Taste", group: "Pergi", icon: Palette, run: go("/tastes") },
-      { id: "go-settings", label: "Settings", group: "Pergi", icon: Settings, run: go("/settings") },
+      { id: "go-home", label: nav("dashboard"), group: t("groupGo"), icon: House, run: go("/") },
+      { id: "go-today", label: nav("today"), group: t("groupGo"), icon: ListChecks, run: go("/today") },
+      { id: "go-calendar", label: nav("calendar"), group: t("groupGo"), icon: CalendarDays, run: go("/calendar") },
+      { id: "go-habits", label: nav("habits"), group: t("groupGo"), icon: Flame, run: go("/habits") },
+      { id: "go-goals", label: nav("goals"), group: t("groupGo"), icon: Goal, run: go("/goals") },
+      { id: "go-projects", label: nav("projects"), group: t("groupGo"), icon: FolderKanban, run: go("/projects") },
+      { id: "go-notes", label: nav("notes"), group: t("groupGo"), icon: BookOpen, run: go("/notes") },
+      { id: "go-library", label: nav("library"), group: t("groupGo"), icon: Library, run: go("/library") },
+      { id: "go-finance", label: nav("finance"), group: t("groupGo"), icon: Wallet, run: go("/finance") },
+      { id: "go-jarvis", label: nav("jarvis"), group: t("groupGo"), icon: Bot, run: go("/jarvis") },
+      { id: "go-tastes", label: "My Taste", group: t("groupGo"), icon: Palette, run: go("/tastes") },
+      { id: "go-settings", label: nav("settings"), group: t("groupGo"), icon: Settings, run: go("/settings") },
       {
         id: "capture",
-        label: "Quick capture",
-        group: "Aksi",
+        label: t("quickCapture"),
+        group: t("groupAction"),
         icon: Plus,
         keywords: "tambah catatan inbox cepat",
         run: () => {
@@ -76,8 +79,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       },
       {
         id: "theme-mode",
-        label: "Ganti mode terang/gelap",
-        group: "Aksi",
+        label: t("toggleMode"),
+        group: t("groupAction"),
         icon: Moon,
         keywords: "dark light tema",
         run: () => {
@@ -88,7 +91,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "taste-noir",
         label: "Taste: Minimal Noir",
-        group: "Taste",
+        group: t("groupTaste"),
         icon: Palette,
         run: () => {
           setTaste("noir");
@@ -98,7 +101,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "taste-cowboy",
         label: "Taste: Cowboy Western",
-        group: "Taste",
+        group: t("groupTaste"),
         icon: Palette,
         run: () => {
           setTaste("cowboy");
@@ -108,7 +111,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "taste-marble",
         label: "Taste: Greek Marble",
-        group: "Taste",
+        group: t("groupTaste"),
         icon: Palette,
         run: () => {
           setTaste("marble");
@@ -118,7 +121,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "taste-wabi",
         label: "Taste: Wabi-Sabi",
-        group: "Taste",
+        group: t("groupTaste"),
         icon: Palette,
         run: () => {
           setTaste("wabi");
@@ -128,7 +131,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "taste-cyber",
         label: "Taste: Cyber Noir",
-        group: "Taste",
+        group: t("groupTaste"),
         icon: Palette,
         run: () => {
           setTaste("cyber");
@@ -136,11 +139,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         },
       },
     ];
-  }, [onClose, router, setTaste, toggleMode]);
+  }, [onClose, router, setTaste, toggleMode, nav, t]);
 
   if (!open) return null;
 
-  const groups = ["Pergi", "Aksi", "Taste"];
+  const groups = [t("groupGo"), t("groupAction"), t("groupTaste")];
   const filtered = items.filter((item) => {
     const haystack = `${item.label} ${item.keywords ?? ""}`.toLowerCase();
     return haystack.includes(search.toLowerCase());
@@ -161,16 +164,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             autoFocus
             value={search}
             onValueChange={setSearch}
-            placeholder="Cari halaman, taste, atau aksi…"
+            placeholder={t("placeholder")}
             className="palette-input"
           />
           <kbd className="palette-kbd">Esc</kbd>
         </div>
 
         <Command.List className="palette-list">
-          <Command.Empty className="palette-empty">
-            Tidak ada hasil. Coba kata lain.
-          </Command.Empty>
+          <Command.Empty className="palette-empty">{t("empty")}</Command.Empty>
 
           {groups.map((group) => {
             const groupItems = filtered.filter((item) => item.group === group);
@@ -198,13 +199,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
         <div className="palette-foot">
           <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> jelajah
+            <kbd>↑</kbd> <kbd>↓</kbd> {t("footNavigate")}
           </span>
           <span>
-            <kbd>Enter</kbd> pilih
+            <kbd>Enter</kbd> {t("footSelect")}
           </span>
           <span>
-            <kbd>Alt</kbd>+<kbd>Space</kbd> buka
+            <kbd>Alt</kbd>+<kbd>Space</kbd> {t("footOpen")}
           </span>
         </div>
       </Command>

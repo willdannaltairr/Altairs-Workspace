@@ -1,32 +1,19 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, ArrowRight, CircleCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-const STEPS = [
-  {
-    title: "Buat project PostgreSQL di Supabase",
-    detail: "Plan Free, region Singapore. Connect → Session pooler (port 5432) — bukan host db.* yang IPv6-saja.",
-  },
-  {
-    title: "Isi .env.local",
-    detail: "Jalankan `npm run setup` di folder project — password, AUTH_SECRET, dan kunci enkripsi dibuat otomatis. Lalu tempel DATABASE_URL.",
-  },
-  {
-    title: "Jalankan SQL",
-    detail: "Query Tool pgAdmin: 0001 → 0017 dari db/migrations, lalu semua file db/seed.",
-  },
-  {
-    title: "Periksa kesehatan",
-    detail: "Buka /api/health/db. Semua tabel inti dan fungsi dashboard harus bernilai true.",
-  },
-];
-
-export function SetupChecklist({ reason }: { reason: string }) {
+export async function SetupChecklist({ reason }: { reason: string }) {
+  const t = await getTranslations("setup");
+  const STEPS = [1, 2, 3, 4].map((n) => ({
+    title: t(`step${n}Title`),
+    detail: t(`step${n}Detail`),
+  }));
   return (
     <section className="setup">
       <div className="setup-head">
         <AlertTriangle size={20} aria-hidden="true" className="setup-icon" />
         <div>
-          <h2 className="setup-title">Workspace belum tersambung</h2>
+          <h2 className="setup-title">{t("title")}</h2>
           <p className="muted setup-reason">{reason}</p>
         </div>
       </div>
@@ -46,11 +33,9 @@ export function SetupChecklist({ reason }: { reason: string }) {
       </ol>
 
       <div className="setup-foot">
-        <p className="muted">
-          Selama belum tersambung, halaman lain tetap bisa dibuka tetapi menampilkan data kosong.
-        </p>
+        <p className="muted">{t("foot")}</p>
         <a className="btn btn-ghost" href="/api/health/db">
-          Cek koneksi <ArrowRight size={15} aria-hidden="true" />
+          {t("check")} <ArrowRight size={15} aria-hidden="true" />
         </a>
       </div>
 

@@ -13,17 +13,21 @@ import {
   formatIdr,
 } from "@/components/dashboard/widgets";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const t = await getTranslations("dashboard");
+  const navT = await getTranslations("nav");
+  const setupT = await getTranslations("setup");
   const state = await getDashboard();
 
   if (state.state === "unconfigured") {
     return (
       <>
         <PageHeader />
-        <SetupChecklist reason="Database belum tersambung" />
+        <SetupChecklist reason={setupT("unconfigured")} />
       </>
     );
   }
@@ -49,21 +53,21 @@ export default async function DashboardPage() {
         <article className="hero-card">
           <div className="hero-top">
             <div>
-              <p className="eyebrow">Hari ini</p>
+              <p className="eyebrow">{t("today")}</p>
               <h2 className="hero-level">{level?.title ?? "Initiate"}</h2>
               <p className="muted hero-sub">
-                {level ? `${level.total_xp} XP total` : "Belum ada XP"}
-                {level?.next_min_xp ? ` · ${Math.max(0, level.next_min_xp - level.total_xp)} XP menuju level berikutnya` : ""}
+                {level ? t("xpTotal", { xp: level.total_xp }) : t("noXp")}
+                {level?.next_min_xp ? ` · ${t("xpToNext", { xp: Math.max(0, level.next_min_xp - level.total_xp) })}` : ""}
               </p>
             </div>
             <LevelRing level={level?.level ?? 1} totalXp={level?.total_xp ?? 0} nextXp={level?.next_min_xp ?? null} />
           </div>
 
           <div className="hero-stats">
-            <Stat label="Habit" value={`${data.today.habits_done}/${data.today.habits_total}`} hint="selesai hari ini" />
-            <Stat label="Task" value={`${data.today.tasks_done}`} hint={`${data.today.tasks_open} terbuka`} />
-            <Stat label="Fokus" value={`${data.today.focus_minutes}m`} hint="sesi belajar/kerja" />
-            <Stat label="XP" value={`+${data.today.xp}`} hint="hari ini" />
+            <Stat label="Habit" value={`${data.today.habits_done}/${data.today.habits_total}`} hint={t("statHabitsDone")} />
+            <Stat label="Task" value={`${data.today.tasks_done}`} hint={t("statTasksOpen", { count: data.today.tasks_open })} />
+            <Stat label="Fokus" value={`${data.today.focus_minutes}m`} hint={t("statFocus")} />
+            <Stat label="XP" value={`+${data.today.xp}`} hint={t("statXpToday")} />
           </div>
         </article>
 
@@ -78,39 +82,36 @@ export default async function DashboardPage() {
               <p className="eyebrow quote-era">{data.quote.era}</p>
             </>
           ) : (
-            <EmptyLine>Kutipan akan muncul setelah seed dijalankan.</EmptyLine>
+            <EmptyLine>{t("quoteWaiting")}</EmptyLine>
           )}
         </article>
       </section>
 
       <section className="balance-grid">
         <Panel
-          title="Keseimbangan"
+          title={t("balance")}
           action={
             <Link href="/today" className="panel-link">
-              Detail <ArrowUpRight size={14} aria-hidden="true" />
+              {t("detail")} <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           }
         >
           <div className="balance-body">
-            <BalanceRadar scores={data.balance?.domains ?? {}} />
+            <BalanceRadar scores={data.balance?.domains ?? {}} ariaLabel={t("radarLabel")} />
             <div className="balance-side">
               <div className="balance-total">
                 <span className="balance-number">{balanceTotal === null || balanceTotal === undefined ? "—" : Math.round(balanceTotal)}</span>
-                <span className="muted">/100 harmonic mean</span>
+                <span className="muted">{t("harmonicMean")}</span>
               </div>
               <DomainLegend scores={data.balance?.domains ?? {}} />
-              <p className="balance-note muted">
-                Skor memakai rata-rata harmonik tujuh domain. Satu area yang kosong menahan skor
-                keseluruhan — itu tujuannya.
-              </p>
+              <p className="balance-note muted">{t("harmonicNote")}</p>
             </div>
           </div>
         </Panel>
 
-        <Panel title="Hari ini" action={<Link href="/habits" className="panel-link">Kelola</Link>}>
+        <Panel title={t("today")} action={<Link href="/habits" className="panel-link">{t("manage")}</Link>}>
           {data.habits.length === 0 ? (
-            <EmptyLine>Belum ada habit harian. Tambahkan yang paling kecil dan bisa diulang.</EmptyLine>
+            <EmptyLine>{t("noHabits")}</EmptyLine>
           ) : (
             <ul className="rows">
               {data.habits.map((habit) => (
@@ -119,7 +120,7 @@ export default async function DashboardPage() {
                     {habit.done ? "✓" : ""}
                   </span>
                   <span className="row-title">{habit.name}</span>
-                  {habit.streak > 0 ? <span className="row-badge">{habit.streak} hari</span> : null}
+                  {habit.streak > 0 ? <span className="row-badge">{t("dayStreak", { count: habit.streak })}</span> : null}
                 </li>
               ))}
             </ul>
@@ -128,9 +129,9 @@ export default async function DashboardPage() {
       </section>
 
       <section className="three-grid">
-        <Panel title="Task" action={<Link href="/today" className="panel-link">Semua</Link>}>
+        <Panel title={t("tasks")} action={<Link href="/today" className="panel-link">{t("all")}</Link>}>
           {data.tasks.length === 0 ? (
-            <EmptyLine>Tidak ada task terjadwal hari ini.</EmptyLine>
+            <EmptyLine>{t("noTasks")}</EmptyLine>
           ) : (
             <ul className="rows">
               {data.tasks.map((task) => (
@@ -144,9 +145,9 @@ export default async function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Batas" action={<Link href="/constraints" className="panel-link">Atur</Link>}>
+        <Panel title={t("constraints")} action={<Link href="/constraints" className="panel-link">{t("configure")}</Link>}>
           {data.constraints.length === 0 ? (
-            <EmptyLine>Belum ada batas. Mulai dari satu: sosial media 60 menit per hari.</EmptyLine>
+            <EmptyLine>{t("noConstraints")}</EmptyLine>
           ) : (
             <ul className="rows">
               {data.constraints.slice(0, 6).map((item) => (
@@ -156,41 +157,41 @@ export default async function DashboardPage() {
                   <span className="row-badge muted">
                     {item.kind === "limit" ? "≤" : "≥"} {item.limit_value} {item.metric}
                   </span>
-                  {item.hard ? <span className="row-badge row-hard">keras</span> : null}
+                  {item.hard ? <span className="row-badge row-hard">{t("hard")}</span> : null}
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel title="Keuangan" action={<Link href="/finance" className="panel-link">Buka</Link>}>
+        <Panel title={navT("finance")} action={<Link href="/finance" className="panel-link">{t("constraintsOpen")}</Link>}>
           {data.cashflow ? (
             <div className="cashflow">
               <div>
-                <p className="eyebrow">Masuk</p>
+                <p className="eyebrow">{t("income")}</p>
                 <p className="cash-value">{formatIdr(data.cashflow.income)}</p>
               </div>
               <div>
-                <p className="eyebrow">Keluar</p>
+                <p className="eyebrow">{t("expense")}</p>
                 <p className="cash-value">{formatIdr(data.cashflow.expense)}</p>
               </div>
               <div>
-                <p className="eyebrow">Selisih</p>
+                <p className="eyebrow">{t("net")}</p>
                 <p className={`cash-value${data.cashflow.net < 0 ? " cash-negative" : ""}`}>
                   {formatIdr(data.cashflow.net)}
                 </p>
               </div>
             </div>
           ) : (
-            <EmptyLine>Belum ada transaksi bulan ini.</EmptyLine>
+            <EmptyLine>{t("noCashflow")}</EmptyLine>
           )}
         </Panel>
       </section>
 
       <section className="two-grid">
-        <Panel title="Lanjutkan" action={<Link href="/library" className="panel-link">Library</Link>}>
+        <Panel title={t("continue")} action={<Link href="/library" className="panel-link">{navT("library")}</Link>}>
           {data.continue_media.length === 0 ? (
-            <EmptyLine>Belum ada media yang sedang dinikmati.</EmptyLine>
+            <EmptyLine>{t("noMedia")}</EmptyLine>
           ) : (
             <ul className="media-rows">
               {data.continue_media.map((item) => (
@@ -204,9 +205,9 @@ export default async function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Proyek" action={<Link href="/projects" className="panel-link">Semua</Link>}>
+        <Panel title={t("projects")} action={<Link href="/projects" className="panel-link">{t("all")}</Link>}>
           {data.projects.length === 0 ? (
-            <EmptyLine>Belum ada proyek. Satu proyek aktif lebih baik dari lima rencana.</EmptyLine>
+            <EmptyLine>{t("noProjects")}</EmptyLine>
           ) : (
             <ul className="project-rows">
               {data.projects.map((project) => (
@@ -342,16 +343,17 @@ export default async function DashboardPage() {
   );
 }
 
-function PageHeader({ total }: { total?: number | null }) {
+async function PageHeader({ total }: { total?: number | null }) {
+  const t = await getTranslations("dashboard");
   return (
     <header className="page-header">
       <div>
         <p className="eyebrow">Altair&apos;s Workspace</p>
-        <h1 className="page-title">Dashboard</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="muted page-date">{formatDateLong(new Date())}</p>
       </div>
       <div className="page-badge">
-        <p className="eyebrow">Skor hari ini</p>
+        <p className="eyebrow">{t("scoreToday")}</p>
         <p className="page-badge-value">{total === null || total === undefined ? "—" : Math.round(total)}</p>
       </div>
 

@@ -1,18 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, Hammer } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-const PHASES: Record<number, string> = {
-  1: "Gerbang, shell, tema, bahasa",
-  2: "Daily OS — habit, rutinitas, task, jurnal, XP",
-  3: "Catatan & study — editor, wiki-link, graph, dikte",
-  4: "Perpustakaan media — pemutar dan reader",
-  5: "Arah hidup, proyek, keuangan, showcase",
-  6: "Jarvis / Copilot",
-  7: "PWA, push, offline",
-  8: "Desktop & Android companion",
-};
-
-export function PhasePlaceholder({
+export async function PhasePlaceholder({
   title,
   phase,
   description,
@@ -23,6 +13,8 @@ export function PhasePlaceholder({
   description: string;
   bullets?: string[];
 }) {
+  const t = await getTranslations("placeholder");
+  const phaseName = t.has(`phase${phase}`) ? t(`phase${phase}`) : t("soon");
   return (
     <section className="placeholder rise">
       <div className="placeholder-head">
@@ -30,7 +22,7 @@ export function PhasePlaceholder({
           <Hammer size={18} />
         </span>
         <div>
-          <p className="eyebrow">Fase {phase} · {PHASES[phase] ?? "Menyusul"}</p>
+          <p className="eyebrow">{t("phase", { phase })} · {phaseName}</p>
           <h1 className="placeholder-title">{title}</h1>
         </div>
       </div>
@@ -47,11 +39,9 @@ export function PhasePlaceholder({
 
       <div className="placeholder-foot">
         <Link href="/" className="btn btn-ghost">
-          <ArrowLeft size={15} aria-hidden="true" /> Kembali ke dashboard
+          <ArrowLeft size={15} aria-hidden="true" /> {t("back")}
         </Link>
-        <span className="muted placeholder-note">
-          Halaman ini sengaja kosong sampai fasenya dikerjakan — bukan error.
-        </span>
+        <span className="muted placeholder-note">{t("note")}</span>
       </div>
 
       <style>{`
