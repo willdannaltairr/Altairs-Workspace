@@ -9,6 +9,12 @@
  *   2. Vercel → Settings → Tokens → Create token.
  *   3. Tulis VERCEL_TOKEN=<token> di web/.env.local (jangan kirim ke chat).
  * Lalu dari web/: npm run deploy:vercel
+ *
+ * Boleh juga deploy bertahap: node scripts/deploy-vercel.mjs --skip-env
+ * (deploy kosong dulu), setelah env dimasukkan jalankan lagi tanpa flag.
+ * Bila NEXT_PUBLIC_APP_URL di .env.local masih localhost, skrip deploy dua
+ * kali: pertama untuk mendapatkan URL produksi, lalu env itu diisi URL
+ * tersebut dan deploy final memakai nilai yang benar.
  */
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -74,25 +80,69 @@ console.log(`akun: ${who.stdout.trim().split(/\s+/).at(-1)}`);
 await run(["link", "--project", "altairs-workspace", "--yes", "--token", token]).catch(() => undefined);
 console.log("project: altairs-workspace tertaut");
 
-// 3) Masukkan env produksi yang terisi (nilai lewat stdin, tidak dicetak).
-for (const key of ENV_KEYS) {
-  const value = envLocal.get(key)?.trim();
-  if (!value) {
-    console.log(`env ${key}: kosong — dilewati`);
-    continue;
-  }
+const skipEnv = process.argv.includes("--skip-env");
+
+async function addEnv(key, value) {
   try {
     await run(["env", "add", key, "production", "--token", token, "--force"], { input: `${value}\n` });
     console.log(`env ${key}: terpasang`);
+    return true;
   } catch {
     console.log(`env ${key}: gagal/dilewati (mungkin sudah ada)`);
+    return false;
   }
 }
 
-// 4) Deploy produksi.
-const deploy = await run(["deploy", "--prod", "--yes", "--token", token]);
-const urlLine = [...deploy.stdout.split(/\r?\n/), ...deploy.stderr.split(/\r?\n/)]
-  .map((l) => l.trim())
-  .filter((l) => /^https:\/\/[^\s]+\.vercel\.app/.test(l))
-  .at(-1);
-console.log(urlLine ? `DEPLOY OK ${urlLine}` : "DEPLOY SELESAI (URL lihat dashboard Vercel)");
+async function deployProd() {
+  const deploy = await run(["deploy", "--prod", "--yes", "--token", token]);
+  const urlLine = [...deploy.stdout.split(/\r?\n/), ...deploy.stderr.split(/\r?\n/)]
+    .map((l) => l.trim())
+    .filter((l) => /^https:\/\/[^\s]+\.vercel\.app/.test(l))
+    .at(-1);
+  return urlLine ?? null;
+}
+
+if (skipEnv) {
+  console.log("mode --skip-env: deploy kosong tanpa memasukkan env (tahap 1).");
+  const url = await deployProd();
+  console.log(url ? `DEPLOY OK ${url}` : "DEPLOY SELESAI (URL lihat dashboard Vercel)");
+  process.exit(0);
+}
+
+// 3) NEXT_PUBLIC_APP_URL yang masih localhost diganti dari hasil deploy pertama.
+const publicUrlRaw = envLocal.get("NEXT_PUBLIC_APP_URL")?.trim() ?? "";
+const needsPublicFix = !publicUrlRaw || publicUrlRaw.includes("localhost");
+let fixedPublicUrl = publicUrlRaw;
+
+if (needsPublicFix) {
+  console.log("NEXT_PUBLIC_APP_URL masih localhost — deploy tahap 1 untuk mendapatkan URL produksi…");
+  for (const key of ENV_KEYS) {
+    if (key === "NEXT_PUBLIC_APP_URL") continue;
+    const value = envLocal.get(key)?.trim();
+    if (!value) continue;
+    await addEnv(key, value);
+  }
+  const firstUrl = await deployProd();
+  if (!firstUrl) {
+    console.error("Deploy tahap 1 tidak mengembalikan URL — hentikan di sini, cek dashboard Vercel.");
+    process.exit(1);
+  }
+  console.log(`URL produksi tahap 1: ${firstUrl}`);
+  fixedPublicUrl = firstUrl;
+  await addEnv("NEXT_PUBLIC_APP_URL", fixedPublicUrl);
+  const finalUrl = await deployProd();
+  console.log(finalUrl ? `DEPLOY FINAL OK ${finalUrl}` : "DEPLOY FINAL SELESAI (URL lihat dashboard Vercel)");
+} else {
+  // 3) Masukkan env produksi yang terisi (nilai lewat stdin, tidak dicetak).
+  for (const key of ENV_KEYS) {
+    const value = envLocal.get(key)?.trim();
+    if (!value) {
+      console.log(`env ${key}: kosong — dilewati`);
+      continue;
+    }
+    await addEnv(key, value);
+  }
+  // 4) Deploy produksi.
+  const url = await deployProd();
+  console.log(url ? `DEPLOY OK ${url}` : "DEPLOY SELESAI (URL lihat dashboard Vercel)");
+}

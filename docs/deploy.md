@@ -21,6 +21,12 @@ push → mobile.
 > dari `web/` — skrip menautkan project `altairs-workspace`, memasang semua
 > env produksi dari `.env.local` (region `icn1` Seoul via `web/vercel.json`),
 > lalu deploy produksi. Nilai token/env tidak pernah dicetak.
+>
+> Boleh bertahap: deploy kosong dulu (`node scripts/deploy-vercel.mjs --skip-env`),
+> env dimasukkan agent belakangan, lalu deploy ulang final. Env Vercel hanya
+> berlaku untuk deployment berikutnya — karena itu tahap terakhir selalu
+> deploy ulang. Bila `NEXT_PUBLIC_APP_URL` lokal masih localhost, skrip
+> otomatis deploy dua kali dan mengisi env itu dari URL produksi pertama.
 
 Cara manual (setara):
 2. Environment Variables produksi (nilai dari `web/.env.local`):
