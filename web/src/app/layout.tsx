@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Serif, Inter, Noto_Sans_JP } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { SwRegister } from "@/components/pwa/sw-register";
 import "./globals.css";
 
 const instrument = Instrument_Serif({
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
+          <SwRegister />
         </NextIntlClientProvider>
       </body>
     </html>

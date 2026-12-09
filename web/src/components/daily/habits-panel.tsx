@@ -1,11 +1,31 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Flame, Plus } from "lucide-react";
 import { toggleHabitAction, setHabitValueAction, createHabitAction, type ActionResult } from "@/lib/daily-actions";
 import { DOMAINS, type HabitRow } from "@/lib/daily-types";
+
+const QUEUE_KEY = "altair-offline-habits";
+
+function readQueue(): string[] {
+  try {
+    const raw = localStorage.getItem(QUEUE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQueue(ids: string[]) {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(ids));
+  } catch {
+    // Antrean sesi ini tetap ditangani state di bawah.
+  }
+}
 
 export function HabitsPanel({ habits }: { habits: HabitRow[] }) {
   const t = useTranslations("daily");
@@ -15,6 +35,59 @@ export function HabitsPanel({ habits }: { habits: HabitRow[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const life = useTranslations("life");
+
+  // Kirim ulang centang habit yang tertunda saat kembali online (Fase 7).
+  useEffect(() => {
+    let cancelled = false;
+    async function flush() {
+      const queue = readQueue();
+      if (!cancelled) setQueuedCount(queue.length);
+      for (const habitId of [...queue]) {
+        try {
+          const result = await toggleHabitAction(habitId);
+          if (result.status === "ok") {
+            writeQueue(readQueue().filter((id) => id !== habitId));
+          }
+        } catch {
+          break;
+        }
+      }
+      if (!cancelled) {
+        setQueuedCount(readQueue().length);
+        if (queue.length > 0) router.refresh();
+      }
+    }
+    void flush();
+    function onOnline() {
+      void flush();
+    }
+    window.addEventListener("online", onOnline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", onOnline);
+    };
+  }, [router]);
+
+  function toggleHabit(habitId: string) {
+    startTransition(async () => {
+      try {
+        const result = await toggleHabitAction(habitId);
+        if (result.status === "error" && result.code === "db") {
+          writeQueue([...readQueue(), habitId]);
+          setQueuedCount(readQueue().length);
+          return;
+        }
+        setError(null);
+        router.refresh();
+      } catch {
+        // Offline: antrekan, kirim saat online lagi.
+        writeQueue([...readQueue(), habitId]);
+        setQueuedCount(readQueue().length);
+      }
+    });
+  }
 
   function run(promise: Promise<ActionResult>) {
     startTransition(async () => {
@@ -50,7 +123,7 @@ export function HabitsPanel({ habits }: { habits: HabitRow[] }) {
                 type="button"
                 className={`habit-check${habit.done ? " habit-check-done" : ""}`}
                 disabled={pending}
-                onClick={() => run(toggleHabitAction(habit.id))}
+                onClick={() => toggleHabit(habit.id)}
                 aria-pressed={habit.done}
                 aria-label={`${habit.done ? t("undo") : t("checkIn")}: ${habit.name}`}
               >
@@ -138,6 +211,10 @@ export function HabitsPanel({ habits }: { habits: HabitRow[] }) {
         </form>
       ) : null}
 
+      {queuedCount > 0 ? (
+        <p className="muted daily-queued" role="status">{life("offlineQueued", { count: queuedCount })}</p>
+      ) : null}
+
       {error ? (
         <p className="daily-error" role="alert">{error}</p>
       ) : null}
@@ -170,6 +247,7 @@ export function HabitsPanel({ habits }: { habits: HabitRow[] }) {
         .daily-create-grid { display: grid; gap: var(--space-3); }
         .daily-field { min-width: 0; }
         .daily-empty { font-size: var(--text-sm); }
+        .daily-queued { font-size: var(--text-xs); }
         .daily-error { font-size: var(--text-sm); color: var(--danger); }
         @media (min-width: 640px) { .daily-create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       `}</style>

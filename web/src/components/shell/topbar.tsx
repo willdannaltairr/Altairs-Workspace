@@ -8,6 +8,7 @@ import { TASTE_PRESETS } from "@/lib/taste/presets";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { LocaleSwitcher } from "@/components/shell/locale-switcher";
 import { QuickCapture } from "@/components/shell/quick-capture";
+import { NotificationBell } from "@/components/shell/notification-bell";
 
 const INTL_LOCALE: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", ru: "ru-RU" };
 
@@ -70,6 +71,7 @@ export function Topbar() {
           <span className="topbar-clock" aria-label={t("clockLabel")}>
             {clock}
           </span>
+          <NotificationBell />
           <LocaleSwitcher />
 
           <div className="taste-wrap">

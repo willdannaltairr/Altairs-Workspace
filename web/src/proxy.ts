@@ -8,6 +8,7 @@ const PUBLIC_PATHS = new Set([
   "/manifest.webmanifest",
   "/icon.svg",
   "/robots.txt",
+  "/sw.js",
 ]);
 
 /**
@@ -37,6 +38,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt|sw.js).*)",
   ],
 };

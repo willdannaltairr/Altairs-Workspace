@@ -8,6 +8,7 @@ import { Topbar } from "@/components/shell/topbar";
 import { MobileTabs } from "@/components/shell/mobile-tabs";
 import { NotchBar } from "@/components/shell/notch-bar";
 import { MiniPlayer } from "@/components/shell/mini-player";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Topbar />
           <NotchBar />
           <MiniPlayer />
+          <InstallPrompt />
           <main className="app-content">{children}</main>
         </div>
         <MobileTabs />

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getTodayDate } from "@/lib/daily";
+import { runDueRecurring } from "@/lib/recurring-run";
+import { fireDueReminders } from "@/lib/reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +36,10 @@ export async function POST(request: Request) {
     const rows = await client<Array<{ balance_score: number | null }>>`
       select balance_score from refresh_daily_snapshot(${date}::date)
     `;
+    const recurringRan = await runDueRecurring().catch(() => 0);
+    const remindersFired = await fireDueReminders().catch(() => 0);
     return NextResponse.json(
-      { ok: true, date, balanceScore: rows[0]?.balance_score ?? null },
+      { ok: true, date, balanceScore: rows[0]?.balance_score ?? null, recurringRan, remindersFired },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
