@@ -338,7 +338,10 @@
     "deleteConfirm": "Hapus catatan ini permanen?",
     "dictateStart": "Dikte",
     "dictateStop": "Berhenti",
-    "dictateError": "Dikte gagal. Pastikan izin mikrofon diberikan."
+    "dictateError": "Dikte gagal. Pastikan izin mikrofon diberikan.",
+    "copied": "Disalin — tempel dengan Ctrl+V",
+    "copyToClipboard": "Salin hasil dikte",
+    "dictateHint": "Bicara, lalu salin hasilnya dan tempel ke aplikasi mana pun (Ctrl+V). Di desktop, Ctrl+Alt+D membuka panel ini dari aplikasi mana pun."
   },
   "study": {
     "sub": "Kursus, pelajaran, sesi belajar, dan flashcard dengan pengulangan berjarak.",

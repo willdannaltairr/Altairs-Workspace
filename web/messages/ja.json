@@ -338,7 +338,10 @@
     "deleteConfirm": "このノートを完全に削除しますか？",
     "dictateStart": "音声入力",
     "dictateStop": "停止",
-    "dictateError": "音声入力に失敗しました。マイク権限を確認してください。"
+    "dictateError": "音声入力に失敗しました。マイク権限を確認してください。",
+    "copied": "コピー済み — Ctrl+Vで貼り付け",
+    "copyToClipboard": "音声入力をコピー",
+    "dictateHint": "話して結果をコピーし、任意のアプリに貼り付け（Ctrl+V）。デスクトップではCtrl+Alt+Dでどこからでも開きます。"
   },
   "study": {
     "sub": "コース、レッスン、学習セッション、間隔反復つきフラッシュカード。",

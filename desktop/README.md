@@ -84,12 +84,16 @@ jembatan IPC, tidak ada akses shell.
 
 ## Yang belum ada / batas jujur
 
-- **Dikte ke aplikasi aktif** (rekam → transkripsi → tempel ke jendela lain) belum
-  ada: dikte yang tersedia adalah dikte di dalam jendela aplikasi (tombol mikrofon
-  di editor/quick-capture, Web Speech API). Clipboard-paste lintas aplikasi butuh
-  izin aksesibilitas tambahan dan sengaja tidak dipasang diam-diam.
-- **Pelacakan waktu aplikasi** untuk menegakkan batas sosial media belum ada
-  (butuh polling jendela aktif lewat native helper).
+- **Dikte ke aplikasi aktif**: hotkey global `Ctrl+Alt+D` membuka panel dikte
+  (`/dictation`); hasil bicara disalin ke clipboard dari main process
+  (jembatan `altairDesktop.sendDictationResult`) lalu ditempel manual dengan
+  `Ctrl+V` di aplikasi tujuan. Pengetikan otomatis (synthetic keystroke) tidak
+  dipakai agar tidak butuh modul native/injektor input.
+- **Pelacakan waktu aplikasi**: main process mengambil sampel jendela
+  terdepan tiap 15 detik (PowerShell + user32), mengakumulasi durasi per
+  aplikasi per hari di `userData/app-usage.json` (tidak pernah dikirim ke
+  server), dan menampilkannya sebagai submenu tray "Waktu aplikasi hari ini".
+  Aplikasi Altair sendiri dikecualikan.
 - **OpenJarvis** (runtime Python + Ollama lokal) hanya companion opsional dan
   tidak berjalan di Vercel; tidak dibundel ke shell ini.
 - Notch adalah jendela biasa (bukan transparan penuh): isinya halaman `/today`

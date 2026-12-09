@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld("altairDesktop", {
   platform: process.platform,
   toggleNotch: () => ipcRenderer.send("altair:toggle-notch"),
   openCapture: () => ipcRenderer.send("altair:open-capture"),
+  sendDictationResult: (text) => ipcRenderer.send("altair:dictation-result", text),
 });

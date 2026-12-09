@@ -338,7 +338,10 @@
     "deleteConfirm": "Delete this note permanently?",
     "dictateStart": "Dictate",
     "dictateStop": "Stop",
-    "dictateError": "Dictation failed. Check microphone permission."
+    "dictateError": "Dictation failed. Check microphone permission.",
+    "copied": "Copied — paste with Ctrl+V",
+    "copyToClipboard": "Copy dictation",
+    "dictateHint": "Speak, copy the result, and paste it into any app (Ctrl+V). On desktop, Ctrl+Alt+D opens this panel from anywhere."
   },
   "study": {
     "sub": "Courses, lessons, study sessions, and flashcards with spaced repetition.",
