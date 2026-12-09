@@ -49,8 +49,10 @@ Langkah saat fase dimulai:
 2. ~~`npx cap init "Altair's Workspace" app.altair.workspace --web-dir=www`~~ ✅ (config JSON; config TS ditolak CLI tanpa TS)
 3. ~~`npx cap add android`~~ ✅
 4. Isi `server.url` dengan domain Vercel agar update web langsung terasa tanpa merilis APK. ⬜ (tugas pemilik saat deploy)
-5. Widget membaca endpoint widget bertoken ✅ (RemoteViews; migrasi ke Glance menyusul bila sempat)
-6. Build APK debug, sideload — tanpa Play Store. ⬜ lihat catatan JDK di bawah.
+5. Widget membaca endpoint widget bertoken ✅ (RemoteViews, ter-compile ke APK; migrasi ke Glance menyusul bila sempat)
+6. Build APK debug, sideload — tanpa Play Store. ✅ TERBUKTI 2026-12-09:
+   `assembleDebug` sukses dengan Temurin JDK 21 (winget) — APK di
+   `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Prasyarat build di mesin ini: JDK 25 bawaan **terlalu baru** untuk Gradle 8.11.1
 template Capacitor (`Unsupported class file major version 69`). Build memakai

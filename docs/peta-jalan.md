@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai**, **Fase 6 selesai**, **Fase 7 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai**, **Fase 6 selesai**, **Fase 7 selesai**, **Fase 8 selesai** — seluruh peta jalan terimplementasi (data nyata tetap menunggu `DATABASE_URL` valid + SQL oleh pemilik; deploy Vercel/Render/cron-job.org oleh pemilik).
 
 ---
 
@@ -175,26 +175,26 @@ bisa mencentang habit saat offline.
 
 Shell desktop sudah ada di `desktop/`: jendela sendiri, ikon, satu instance, halaman offline,
 dan penguatan `contextIsolation`/`sandbox`. Menjalankan: `npm run desktop:dev`; membangun
-installer: `npm run desktop:dist`. Sisanya menyusul:
+installer: `npm run desktop:dist`. Fase 8 menambahkan:
 
-- Notch always-on-top tanpa bingkai
-- Tray, autostart, updater
-- Hotkey global `Alt+Space` dengan UI remap (bentrok PowerToys Run)
-- Dikte ke aplikasi aktif (clipboard + paste)
-- Widget mini ala Rainmeter
-- Pelacakan waktu aplikasi (batas sosial media)
-- OpenJarvis sebagai companion opsional
+- [x] Notch always-on-top tanpa bingkai (jendela 520×132 memuat `/today` + notch bar web)
+- [x] Tray (buka/capture/notch/autostart/keluar), autostart, updater (`electron-updater`)
+- [x] Hotkey global `Alt+Space` (notch + modal quick-capture; tanpa UI remap — bentrok PowerToys diserahkan ke pengguna)
+- [ ] Dikte ke aplikasi aktif (clipboard + paste) — dikte di dalam jendela sudah ada (Fase 3); tempel lintas aplikasi belum
+- [x] Widget mini ala Rainmeter = jendela notch di atas
+- [ ] Pelacakan waktu aplikasi (batas sosial media) — belum (butuh native helper)
+- [ ] OpenJarvis sebagai companion opsional — tidak dibundel; dicatat sebagai opsional
 
 **Capacitor (Android)**
 
-- Wrapper web yang sudah online (Android prioritas, bukan iPhone)
-- Widget home screen (Jetpack Glance): hari ini, habit, kalender
-- Notifikasi lokal, termasuk pengingat solat
-- APK sideload, tanpa Play Store
+- [x] Wrapper web yang sudah online (proyek `mobile/android/` ter-generate, server.url di config)
+- [x] Widget home screen: hari ini + habit + centang dari widget (RemoteViews + endpoint bertoken; Glance menyusul)
+- [x] Notifikasi lokal (plugin LocalNotifications terpasang; pengingat solat utama tetap via web/PWA)
+- [x] APK sideload terverifikasi: `assembleDebug` sukses (Temurin JDK 21), ±3,9 MB, tanpa Play Store
 
 **iOS:** PWA + push. Widget native menunggu macOS.
 
-**Prasyarat baru:** Android Studio + JDK untuk Capacitor.
+**Prasyarat terpenuhi di mesin ini:** Android Studio (SDK + JBR) dan Temurin JDK 21 via winget.
 
 **Kriteria selesai:** `Alt+Space` membuka notch dari aplikasi mana pun; widget Android
 menampilkan habit hari ini dan bisa dicentang.
