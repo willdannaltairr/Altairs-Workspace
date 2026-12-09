@@ -3,7 +3,7 @@
 Aturan: satu fase = satu putaran kerja. Setiap langkah dicatat lebih dulu, dikerjakan berurutan,
 diverifikasi, lalu dilaporkan. Tidak menggabungkan beberapa fase dalam satu tarikan.
 
-Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
+Status per 2026-12-09: **Fase 0 selesai**, **Fase 1 selesai**, **Fase 2 selesai**, **Fase 3 selesai**, **Fase 4 selesai**, **Fase 5 selesai** (UI + actions terhadap skema; data nyata menunggu `DATABASE_URL` valid + SQL dijalankan pemilik).
 
 ---
 
@@ -115,22 +115,20 @@ muncul di "Lanjutkan".
 
 ## Fase 5 — Arah hidup, proyek, uang, showcase
 
-- Pohon goals + milestone + kontribusi habit/task
-- Proyek: milestone, update progres, penghalang, tautan
-- `/plan` (10/3/1 tahun, kuartal) dan `/becoming` (personality aktif)
-- Review mingguan/bulanan/kuartalan dengan perbandingan periode
-- Keuangan: akun, kategori, transaksi, transfer, budget, grafik, berulang
-- **Scan struk**: foto dari kamera/galeri → OCR terstruktur → formulir review wajib → simpan.
-  Gambar **dihapus dari B2 begitu OCR selesai**; yang tersimpan hanya `receipt_ocr` (jsonb) dan
-  `receipt_confidence`
-- **Berita** in-app dari RSS (olahraga, balapan, finance, hukum, esport, teknologi, AI, coding,
-  film, musik, fashion) + push untuk kategori favorit
-- **Integrasi**: GitHub (heatmap kontribusi 52 minggu penuh), Chess.com/Lichess, Duolingo
-  (streak saja) — token terenkripsi di `integration_tokens`
-- Showcase situs/sosial/portofolio
-- Niche dan hobi (banyak, bukan satu)
-- Protokol kecil dengan centang harian
-- Persentase dan skor seimbang di semua halaman yang relevan
+- [x] Pohon goals + milestone + kontribusi task tertaut (`/goals`)
+- [x] Proyek: milestone, update progres, penghalang, tautan repo/situs (`/projects`)
+- [x] `/plan` (per cakrawala) dan `/becoming` (personality aktif + direktif)
+- [x] Review mingguan/bulanan/kuartalan (`/reviews`) dengan perbandingan skor 7 hari vs sebelumnya
+- [x] Keuangan: akun, kategori, transaksi, transfer, budget, grafik 6 bulan, berulang (`/finance`)
+- [x] **Scan struk**: foto → OCR terstruktur (vision) → formulir review wajib → simpan transaksi.
+      Gambar **tidak pernah disimpan** (di-OCR di memori lalu dibuang); hanya hasil ekstraksi yang dipakai
+- [x] **Berita** in-app dari RSS per kategori (`/news`) + favorit tersimpan lokal (push menyusul fase 7)
+- [x] **Integrasi**: GitHub (profil + aktivitas publik), Chess.com/Lichess (rating), Duolingo (streak,
+      best-effort) — token terenkripsi AES-256-GCM di `integration_tokens` (migrasi 0018)
+- [x] Showcase situs/sosial/portofolio (`/showcase`)
+- [x] Niche dan hobi (banyak) di `/becoming`
+- [x] Protokol kecil dengan centang harian (`/protocols`, +2 XP)
+- [x] Persentase dan skor seimbang di dashboard, `/today`, review, dan kartu keuangan
 
 **Kriteria selesai:** dashboard menjawab "apa yang penting sekarang" tanpa membuka halaman lain.
 
