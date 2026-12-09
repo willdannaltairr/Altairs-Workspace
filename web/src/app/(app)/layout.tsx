@@ -6,6 +6,7 @@ import { TasteFonts } from "@/components/theme/taste-fonts";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { MobileTabs } from "@/components/shell/mobile-tabs";
+import { NotchBar } from "@/components/shell/notch-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar />
         <div className="app-main">
           <Topbar />
+          <NotchBar />
           <main className="app-content">{children}</main>
         </div>
         <MobileTabs />
@@ -54,9 +56,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           gap: var(--space-6);
           align-content: start;
         }
+        /* Ruang ekstra hanya saat notch tampil, agar tidak menimpa judul halaman. */
+        .app-main:has(.notch) .app-content { padding-top: calc(var(--space-6) + 44px); }
         @media (min-width: 1024px) {
           .app-main { padding-bottom: 0; }
           .app-content { padding: var(--space-8); }
+          .app-main:has(.notch) .app-content { padding-top: calc(var(--space-8) + 44px); }
         }
       `}</style>
     </ThemeProvider>
