@@ -10,7 +10,7 @@ Tidak ada aplikasi kedua yang ditulis ulang.
   sebelum build rilis, dan matikan cleartext untuk https).
 - `android/` — proyek Capacitor hasil `cap add android` (app id
   `app.altair.workspace`), plugin **LocalNotifications** terpasang.
-- **Widget home screen** (`AltairWidgetProvider`, RemoteViews): menampilkan
+- **Widget home screen** (`AltairWidgetProvider`, **Jetpack Glance**): menampilkan
   ringkasan hari ini (habit selesai/total, task terbuka, task berikutnya) dari
   endpoint bertoken `GET /api/widget/today`, dengan tombol centang habit
   pertama yang belum selesai (`POST /api/widget/toggle-habit`). Token dibakar
@@ -39,7 +39,7 @@ mobile/
 ├─ capacitor.config.json   # server.url = https://<domain> (memuat web online)
 ├─ android/                # dibuat oleh `npx cap add android`
 │  └─ app/src/main/java/app/altair/workspace/widget/
-│     └─ AltairWidgetProvider.kt   # AppWidgetProvider + RemoteViews
+│     └─ AltairWidgetProvider.kt   # GlanceAppWidget + receiver
 └─ README.md
 ```
 
@@ -49,7 +49,7 @@ Langkah saat fase dimulai:
 2. ~~`npx cap init "Altair's Workspace" app.altair.workspace --web-dir=www`~~ ✅ (config JSON; config TS ditolak CLI tanpa TS)
 3. ~~`npx cap add android`~~ ✅
 4. Isi `server.url` dengan domain Vercel agar update web langsung terasa tanpa merilis APK. ⬜ (tugas pemilik saat deploy)
-5. Widget membaca endpoint widget bertoken ✅ (RemoteViews, ter-compile ke APK; migrasi ke Glance menyusul bila sempat)
+5. Widget membaca endpoint widget bertoken ✅ (**Jetpack Glance**, ter-compile & terverifikasi ada di dalam APK)
 6. Build APK debug, sideload — tanpa Play Store. ✅ TERBUKTI 2026-12-09:
    `assembleDebug` sukses dengan Temurin JDK 21 (winget) — APK di
    `android/app/build/outputs/apk/debug/app-debug.apk`.
