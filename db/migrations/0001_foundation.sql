@@ -2,7 +2,7 @@
 -- 0001_foundation.sql
 -- Fondasi skema Altair's Workspace.
 -- Jalankan migrasi berurutan 0001 → 0017, sekali saja, lewat pgAdmin
--- (Aiven: host langsung, SSL require) atau psql.
+-- (Supabase: Session pooler, SSL require) atau psql.
 -- ============================================================================
 
 create extension if not exists pgcrypto;

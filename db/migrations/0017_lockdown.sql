@@ -9,9 +9,10 @@
 --   2. Eksekusi fungsi dicabut dari PUBLIC, lalu diberikan kembali ke pemilik
 --      skema — sehingga aplikasi tetap bisa memanggil fungsi, sedangkan role
 --      umum tidak.
---   3. Bila role anon/authenticated/service_role kebetulan ada (mis. database
---      hasil migrasi dari Supabase), aksesnya dicabut. Di Postgres biasa blok
---      ini menjadi no-op.
+--   3. Bila role anon/authenticated/service_role ada (database hasil Supabase),
+--      aksesnya dicabut semua. Aplikasi tidak memakai Supabase Auth, Storage,
+--      maupun Data API, jadi tidak ada satu pun dari ketiga role itu yang perlu
+--      izin. Ini yang membuat publishable key tidak bisa membaca apa pun.
 --
 -- Catatan penting: JANGAN memakai `force row level security`. FORCE membuat
 -- pemilik tabel ikut tunduk pada RLS, yang bisa mengunci pgAdmin saat kamu
@@ -36,7 +37,7 @@ begin
       execute format('revoke all on table public.%I from authenticated', r.tablename);
     end if;
     if has_service_role then
-      execute format('grant all on table public.%I to service_role', r.tablename);
+      execute format('revoke all on table public.%I from service_role', r.tablename);
     end if;
   end loop;
 
@@ -49,7 +50,7 @@ begin
       execute format('revoke all on table public.%I from authenticated', r.viewname);
     end if;
     if has_service_role then
-      execute format('grant select on table public.%I to service_role', r.viewname);
+      execute format('revoke all on table public.%I from service_role', r.viewname);
     end if;
   end loop;
 
@@ -62,7 +63,7 @@ begin
       execute format('revoke all on sequence public.%I from authenticated', r.sequencename);
     end if;
     if has_service_role then
-      execute format('grant usage, select on sequence public.%I to service_role', r.sequencename);
+      execute format('revoke all on sequence public.%I from service_role', r.sequencename);
     end if;
   end loop;
 end;
@@ -83,7 +84,7 @@ begin
     revoke all on all functions in schema public from authenticated;
   end if;
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on all functions in schema public to service_role;
+    revoke all on all functions in schema public from service_role;
   end if;
 end;
 $$;
@@ -100,6 +101,11 @@ begin
     execute 'alter default privileges in schema public revoke all on tables from authenticated';
     execute 'alter default privileges in schema public revoke all on sequences from authenticated';
     execute 'alter default privileges in schema public revoke execute on functions from authenticated';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'alter default privileges in schema public revoke all on tables from service_role';
+    execute 'alter default privileges in schema public revoke all on sequences from service_role';
+    execute 'alter default privileges in schema public revoke execute on functions from service_role';
   end if;
 end;
 $$;
