@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { trackMediaAction } from "@/lib/media-actions";
 
-type TrackInfo = {
+export type TrackInfo = {
   type: string;
   provider: string;
   providerId: string;
@@ -13,7 +13,7 @@ type TrackInfo = {
   unit: number | null;
 };
 
-function savePercent(track: TrackInfo, percent: number) {
+export function savePercent(track: TrackInfo, percent: number) {
   const form = new FormData();
   form.set("type", track.type);
   form.set("provider", track.provider);

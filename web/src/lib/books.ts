@@ -8,6 +8,7 @@ export type GutenbergBook = {
   author: string | null;
   image: string | null;
   epubUrl: string | null;
+  textUrl: string | null;
 };
 
 type RawBook = {
@@ -31,6 +32,11 @@ function mapBook(r: RawBook): GutenbergBook | null {
       : Object.keys(formats).find((k) => k.includes("epub"));
   const epubUrl = epubKey ? str(formats[epubKey]) || null : null;
   const author = (r.authors ?? []).map((a) => str(a.name)).filter(Boolean).join(", ") || null;
+  const textKey =
+    "text/plain; charset=utf-8" in formats
+      ? "text/plain; charset=utf-8"
+      : Object.keys(formats).find((k) => k.startsWith("text/plain"));
+  const textUrl = textKey ? str(formats[textKey]) || null : null;
   return {
     id,
     provider: "gutenberg",
@@ -38,6 +44,7 @@ function mapBook(r: RawBook): GutenbergBook | null {
     author,
     image: str(formats["image/jpeg"]) || null,
     epubUrl,
+    textUrl,
   };
 }
 
@@ -65,10 +72,6 @@ async function gutendexGetDetailed(
   const first = await gutendexAttempt(path);
   if (first.data || !first.error) return first;
   return gutendexAttempt(path);
-}
-
-async function gutendexGet(path: string): Promise<GutendexData> {
-  return (await gutendexGetDetailed(path)).data;
 }
 
 export async function searchGutenbergBooksDetailed(q: string): Promise<{
@@ -100,15 +103,29 @@ export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> 
 
 export async function getGutenbergBook(id: string): Promise<GutenbergBook | null> {
   if (!/^\d+$/.test(id)) return null;
-  const data = await gutendexGet(`/books/${id}`);
-  const book = data ? mapBook(data as RawBook) : null;
+  // Endpoint single-book Gutendex kadang >19 dtk (timeout 10 dtk di gutendexAttempt).
+  // Jalankan paralel: metadata Gutendex satu percobaan + probe pola EPUB langsung
+  // Gutenberg (terverifikasi cepat, Range 206 berheader PK/ZIP). Mana pun yang
+  // berhasil duluan dipakai — metadata dari Gutendex bila sempat, EPUB dari pola
+  // langsung bila Gutendex lambat/gagal.
+  const [epubUrlDirect, gut] = await Promise.all([
+    resolveDirectEpubUrl(id),
+    gutendexAttempt(`/books/${id}`),
+  ]);
+  const book = gut.data ? mapBook(gut.data as RawBook) : null;
   if (book?.epubUrl) return book;
-  // Endpoint single-book Gutendex kadang >19 dtk (timeout kami 10 dtk/percobaan),
-  // sehingga buku bisa tampak "tidak ditemukan". Pola EPUB langsung Gutenberg
-  // untuk id numerik terverifikasi cepat (jawaban Range 206 berheader PK/ZIP).
-  const epubUrl = await resolveDirectEpubUrl(id);
-  if (!epubUrl) return book;
-  return { ...(book ?? { id, provider: "gutenberg" as const, title: "", author: null, image: null }), epubUrl };
+  if (!epubUrlDirect) return book;
+  return {
+    ...(book ?? {
+      id,
+      provider: "gutenberg" as const,
+      title: "",
+      author: null,
+      image: null,
+      textUrl: `https://www.gutenberg.org/files/${id}/${id}-0.txt`,
+    }),
+    epubUrl: epubUrlDirect,
+  };
 }
 
 const directEpubCache = new Map<string, string>();
@@ -193,6 +210,7 @@ export async function getIaBook(
   const files = (body.files ?? []).filter(
     (f): f is IaFile => typeof f?.name === "string" && f.name.toLowerCase().endsWith(".epub"),
   );
+  const allFiles = body.files ?? [];
   const preferred = files.find((f) => f.name === `${id}.epub`);
   const file = [preferred, ...files].find(
     (f) => f && !isIaPrivateFile(f) && !String(f.name).includes("_encrypted"),
@@ -201,6 +219,13 @@ export async function getIaBook(
   const metaTitle = typeof body.metadata?.title === "string" ? body.metadata.title : "";
   const metaAuthor =
     typeof body.metadata?.creator === "string" ? body.metadata.creator : null;
+  const textFile = allFiles.find(
+    (f) => typeof f?.name === "string" && f.name === `${id}_djvu.txt` && !isIaPrivateFile(f),
+  );
+  const textUrl =
+    typeof textFile?.name === "string"
+      ? `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(textFile.name)}`
+      : null;
   return {
     id,
     provider: "ia",
@@ -210,6 +235,7 @@ export async function getIaBook(
       ? `https://covers.openlibrary.org/b/ia/${encodeURIComponent(id)}-M.jpg`
       : `https://archive.org/services/img/${encodeURIComponent(id)}`,
     epubUrl: `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(file.name)}`,
+    textUrl,
   };
 }
 
