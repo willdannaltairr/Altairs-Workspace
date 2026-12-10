@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { getTodayDate } from "@/lib/daily";
 import { runDueRecurring } from "@/lib/recurring-run";
@@ -13,15 +14,11 @@ export const dynamic = "force-dynamic";
  *
  * Auth: header `x-cron-secret` atau `?token=` harus sama dengan CRON_SECRET.
  */
-export async function POST(request: Request) {
+async function runDispatch(provided: string) {
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return NextResponse.json({ ok: false, error: "CRON_SECRET belum diatur" }, { status: 503 });
   }
-  const provided =
-    request.headers.get("x-cron-secret") ??
-    new URL(request.url).searchParams.get("token") ??
-    "";
   if (provided !== expected) {
     return NextResponse.json({ ok: false, error: "Tidak diizinkan" }, { status: 401 });
   }
@@ -48,4 +45,27 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+}
+
+export async function POST(request: Request) {
+  const provided =
+    request.headers.get("x-cron-secret") ??
+    new URL(request.url).searchParams.get("token") ??
+    "";
+  return runDispatch(provided);
+}
+
+// Vercel Cron memanggil GET dengan Authorization: Bearer $CRON_SECRET.
+export async function GET(request: Request) {
+  const expected = process.env.CRON_SECRET ?? "";
+  const auth = request.headers.get("authorization") ?? "";
+  const provided = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const ok =
+    expected.length > 0 &&
+    provided.length === expected.length &&
+    timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+  if (!ok) {
+    return NextResponse.json({ ok: false, error: "Tidak diizinkan" }, { status: 401 });
+  }
+  return runDispatch(expected);
 }
