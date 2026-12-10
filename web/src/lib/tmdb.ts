@@ -20,7 +20,7 @@ async function tmdbGet(path: string): Promise<Record<string, unknown> | null> {
     try {
       const res = await fetch(url, {
         cache: "no-store",
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(8_000),
         headers: { Accept: "application/json" },
       });
       if (!res.ok) {
