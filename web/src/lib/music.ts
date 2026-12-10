@@ -52,8 +52,6 @@ async function mediaFetch<T>(path: string): Promise<T | null> {
 }
 
 const DEFAULT_QUERY = "top 100 songs";
-const STREAM_ENRICH_LIMIT = 12;
-
 export async function searchMusicTracks(q: string): Promise<MusicTrack[]> {
   const query = q.trim() || DEFAULT_QUERY;
   const payload = await mediaFetch<{ results?: MusicSearchRow[] }>(
@@ -70,15 +68,20 @@ export async function searchMusicTracks(q: string): Promise<MusicTrack[]> {
     }))
     .filter((r) => r.id);
 
-  // URL stream diambil per lagu dari media-api; hanya sebagian pertama yang
-  // diperkaya agar halaman tidak menunggu terlalu lama.
-  const enriched = await Promise.all(
-    found.slice(0, STREAM_ENRICH_LIMIT).map(async (r): Promise<MusicTrack | null> => {
-      const stream = await mediaFetch<{ url?: unknown }>(`/music/stream/${encodeURIComponent(r.id)}`);
-      const streamUrl = str(stream?.url);
-      if (!streamUrl) return null;
-      return { ...r, genre: null, plays: 0, streamUrl };
-    }),
+  // URL stream tidak diambil di sini: resolusi stream per lagu dilakukan
+  // saat lagu diputar (route /api/music/stream), supaya hasil pencarian
+  // selalu tampil walau ekstraksi stream dari IP server sedang ditolak
+  // untuk lagu tertentu.
+  return found.map((r) => ({ ...r, genre: null, plays: 0, streamUrl: "" }));
+}
+
+export async function resolveMusicStream(
+  id: string,
+): Promise<{ url: string; mime: string } | null> {
+  const payload = await mediaFetch<{ url?: unknown; mime?: unknown }>(
+    `/music/stream/${encodeURIComponent(id)}`,
   );
-  return enriched.filter((t): t is MusicTrack => t !== null);
+  const url = str(payload?.url);
+  if (!url) return null;
+  return { url, mime: str(payload?.mime) || "audio/webm" };
 }

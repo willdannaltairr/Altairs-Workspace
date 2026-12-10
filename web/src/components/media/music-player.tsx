@@ -41,6 +41,7 @@ export function MusicPlayer({ tracks }: { tracks: MusicTrack[] }) {
   const tNotch = useTranslations("notch");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentRef = useRef<MusicTrack | null>(null);
+  const resolvedRef = useRef(new Map<string, string>());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -70,9 +71,24 @@ export function MusicPlayer({ tracks }: { tracks: MusicTrack[] }) {
     setCurrentId(track.id);
     setProgress(0);
     setDuration(track.duration);
-    audio.src = track.streamUrl;
-    audio.load();
-    void audio.play().catch(() => setError(t("musicPlayError")));
+    void (async () => {
+      try {
+        let url = track.streamUrl || resolvedRef.current.get(track.id) || "";
+        if (!url) {
+          const res = await fetch(`/api/music/stream?id=${encodeURIComponent(track.id)}`);
+          const data = (await res.json().catch(() => null)) as { url?: unknown } | null;
+          url = typeof data?.url === "string" ? data.url : "";
+          if (!res.ok || !url) throw new Error("stream tidak tersedia");
+          resolvedRef.current.set(track.id, url);
+        }
+        if (currentRef.current?.id !== track.id) return;
+        audio.src = url;
+        audio.load();
+        await audio.play();
+      } catch {
+        if (currentRef.current?.id === track.id) setError(t("musicPlayError"));
+      }
+    })();
   }
 
   // Simpan progres berkala selama lagu diputar.
