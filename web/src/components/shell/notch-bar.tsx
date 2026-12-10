@@ -45,6 +45,7 @@ export function NotchBar() {
   const [remaining, setRemaining] = useState(FOCUS_SECONDS);
   const [running, setRunning] = useState(false);
   const intervalRef = useRef<number | null>(null);
+  const remainingRef = useRef(FOCUS_SECONDS);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,13 +70,10 @@ export function NotchBar() {
   useEffect(() => {
     if (!running) return;
     intervalRef.current = window.setInterval(() => {
-      setRemaining((current) => {
-        if (current <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return current - 1;
-      });
+      const next = Math.max(0, remainingRef.current - 1);
+      remainingRef.current = next;
+      setRemaining(next);
+      if (next === 0) setRunning(false);
     }, 1000);
     return () => {
       if (intervalRef.current) window.clearInterval(intervalRef.current);
@@ -93,6 +91,7 @@ export function NotchBar() {
 
   function resetTimer() {
     setRunning(false);
+    remainingRef.current = FOCUS_SECONDS;
     setRemaining(FOCUS_SECONDS);
   }
 
