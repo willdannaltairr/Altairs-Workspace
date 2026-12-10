@@ -65,12 +65,13 @@ function str(v: unknown): string {
 }
 
 export async function searchMedia(kind: MediaKind, q: string, provider?: string): Promise<MediaFetch<SearchResultItem[]>> {
-  // Film/serial: TMDB dulu (provider Consumet film mati dari IP server);
-  // provider="tmdb" eksplisit juga selalu lewat TMDB.
-  if ((kind === "movie" || kind === "tv" || kind === "anime") && (provider === "tmdb" || !provider)) {
+  // Film/serial/anime: hanya TMDB. Mengembalikan kegagalan dengan cepat dan
+  // jelas; fallback ke provider Consumet terbukti mati dari IP server dan
+  // hanya menghasilkan timeout 25 detik.
+  if ((kind === "movie" || kind === "tv" || kind === "anime") && (!provider || provider === "tmdb")) {
     const tmdb = await searchTmdb(kind === "movie" ? "movie" : "tv", q);
     if (tmdb) return tmdb;
-    if (provider === "tmdb") return { configured: false, error: "TMDB belum dikonfigurasi (TMDB_API_KEY)." };
+    return { configured: false, error: "TMDB_API_KEY belum dikonfigurasi di server. Pencarian film/serial/anime membutuhkan TMDB." };
   }
   const providerParam = provider ? `&provider=${encodeURIComponent(provider)}` : "";
   const result = await mediaFetch<{ provider?: string; results?: Array<Record<string, unknown>> }>(
