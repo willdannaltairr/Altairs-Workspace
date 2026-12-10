@@ -120,8 +120,10 @@ export default async function LibraryItemPage({
                       className="embed-frame"
                       src={embedUrl}
                       title={selected.title}
+                      sandbox="allow-scripts allow-same-origin allow-presentation"
                       allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                       allowFullScreen
+                      loading="lazy"
                       referrerPolicy="strict-origin-when-cross-origin"
                     />
                     <style>{`.embed-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-card); background: #000; }`}</style>
