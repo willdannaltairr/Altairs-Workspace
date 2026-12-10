@@ -21,11 +21,11 @@ PWA + Capacitor Android. Satu password membuka semuanya; anti-indeks 3 lapis
 | Web | Next.js 16.5 App Router + React 19 + TypeScript strict + Tailwind 4, folder `web/` |
 | Database | PostgreSQL Supabase (Mode 2: hanya host) via driver `postgres`, Session pooler |
 | Storage | Backblaze B2 private via `@aws-sdk/client-s3`, signed URL 5 menit |
-| Media scraper | `media-api/` Express + Consumet (deploy Render) |
+| Media scraper | `media-api/` Express + Consumet (Vercel serverless; Render alternatif) |
 | Desktop | Electron (`desktop/`), hotkey Alt+Space, tray, notch window |
 | Mobile | PWA + Capacitor Android (`mobile/`), widget Jetpack Glance |
 | Hosting | Vercel Hobby, region `icn1` (Seoul) |
-| Penjadwal | cron-job.org → `/api/cron/dispatch` + `/api/keepalive` |
+| Penjadwal | Vercel Cron harian + cron-job.org per-menit → `/api/cron/dispatch`, `/api/keepalive` |
 | AI/OCR | OpenAI-compatible (Gemini), key terenkripsi AES-256-GCM di Settings |
 | Tes | node:test + PGlite (`check:sql`), `storage:check` ke B2 nyata |
 
@@ -49,18 +49,31 @@ PWA + Capacitor Android. Satu password membuka semuanya; anti-indeks 3 lapis
 - Fix notch mobile: pill sekarang satu baris (label & item musik disembunyikan di ≤640px,
   judul lengkap di tooltip), tidak lagi menutupi judul halaman. Terverifikasi screenshot
   lokal 1440/375 dan produksi mobile.
+- **Root Directory Vercel diset ke `web`** (sebelumnya Auto/root → deployment Git gagal
+  "Couldn't find pages/app directory"). Deploy CLI dari dalam `web/` kini ditolak
+  (folder tujuan tidak ada) dan dari root ditolak batas 100 MB (node_modules ikut terunggah);
+  jalur deploy resmi adalah push Git: `develop` = Preview, `main` = Production.
+- **Media API online di Vercel** (`https://altairs-media-api.vercel.app`, proyek
+  `altairs-media-api`): `/health` 200, `/providers` ber-token 200, manga (MangaDex) jalan.
+  Anime/movie upstream menjawab 502 untuk pencarian dari IP Vercel — Render tetap alternatif
+  bila provider itu wajib jalan dari IP lain.
+- **Vercel Cron harian** (`0 0 * * *` UTC) memanggil `GET /api/cron/dispatch` (Bearer
+  `CRON_SECRET`): snapshot + transaksi berulang + reminder + keepalive DB harian.
+- **Redesain tampilan shell** mengikuti referensi yang diminta (sidebar solid dengan item
+  aktif pill terangkat, label grup kecil, search kotak 320px, tombol ikon lingkaran,
+  kartu radius 10px, accent indigo) — hanya kulit; semua fitur dan taste lain tetap.
 
 ## 4. Yang masih harus dikerjakan manual oleh pemilik
 
 | # | Hal | Keterangan |
 |---|---|---|
-| 1 | Deploy `media-api` ke Render | `MEDIA_API_URL` masih kosong → `/library` tampil tapi pencarian media menjawab tidak terkonfigurasi. Root `media-api/`, env `MEDIA_API_TOKEN` + `APP_ORIGIN`. |
-| 2 | cron-job.org | Dua job: dispatch tiap menit + keepalive tiap 1–2 hari (Supabase Free pause ~7 hari idle). |
+| 1 | (Opsional) `media-api` di Render | Sudah online via Vercel serverless. Anime/movie upstream 502 dari IP Vercel; bila wajib jalan, deploy Render (root `media-api/`, env `MEDIA_API_TOKEN` + `APP_ORIGIN`) lalu ganti `MEDIA_API_URL`. |
+| 2 | cron-job.org (per-menit) | Vercel Cron harian sudah menangani snapshot + keepalive. Job per-menit untuk reminder tepat waktu tetap dibuat manual di cron-job.org. |
 | 3 | Isi key AI (opsional) | `AI_BASE_URL`/`AI_API_KEY` kosong di env — bisa diisi lewat Settings → AI (terenkripsi) untuk Jarvis & OCR struk. |
 | 4 | API opsional | `TMDB_API_KEY`, `SPOTIFY_CLIENT_ID/SECRET`, `GOOGLE_BOOKS_API_KEY` masih kosong; tidak wajib. |
 | 5 | Rotasi key B2 (anjuran) | Key lama pernah terekspos di chat dan sangat luas. Buat key baru khusus bucket `Altairs-Workspace` (list/read/write/deleteFiles), lalu hapus yang lama. |
 | 6 | Revoke protection bypass (opsional) | `vercel curl` membuat 1 protection-bypass secret di proyek; cabut di Dashboard → Settings → Deployment Protection bila tidak dipakai lagi. |
-| 7 | APK Android rilis | `mobile/capacitor.config.json` masih `server.url` localhost. Ganti ke URL produksi sebelum build APK untuk widget. |
+| 7 | (Sudah dibuild) APK Android | `server.url` sudah `https://altairs-workspace.vercel.app`; APK debug 6,7 MB terverifikasi di `mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Artefak build tidak masuk git — sideload dari path itu. |
 
 ## 5. Perintah penting (dari folder `web/`)
 
