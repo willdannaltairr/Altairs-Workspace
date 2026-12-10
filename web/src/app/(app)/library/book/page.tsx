@@ -5,6 +5,7 @@ import { isStorageConfigured, safeKey, signedUrl } from "@/lib/storage";
 import { getGutenbergBook, getIaBook } from "@/lib/books";
 import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookReader } from "@/components/media/book-reader";
+import { TextBookReader } from "@/components/media/text-book-reader";
 import { TrackForm } from "@/components/media/track-form";
 
 export const dynamic = "force-dynamic";
@@ -33,13 +34,10 @@ export default async function LibraryBookPage({
   } else if (key && isStorageConfigured()) {
     url = await signedUrl(key);
   }
-  const effectiveProvider = iaBook?.epubUrl ? "ia" : gutenbergBook?.epubUrl ? "gutenberg" : "local";
-  const effectiveProviderId = iaBook?.epubUrl
-    ? iaBook.id
-    : gutenbergBook?.epubUrl
-      ? gutenbergBook.id
-      : key;
-  const effectiveImage = iaBook?.epubUrl ? iaBook.image : gutenbergBook?.epubUrl ? gutenbergBook.image : null;
+  const externalBook = iaBook ?? gutenbergBook;
+  const effectiveProvider = iaBook ? "ia" : gutenbergBook ? "gutenberg" : "local";
+  const effectiveProviderId = externalBook ? externalBook.id : key;
+  const effectiveImage = externalBook?.image ?? null;
 
   return (
     <>
@@ -52,15 +50,23 @@ export default async function LibraryBookPage({
 
       {!effectiveProviderId ? (
         <Panel title={t("detailTitle")}><EmptyLine>{t("invalidMsg")}</EmptyLine></Panel>
-      ) : !url ? (
+      ) : effectiveProvider === "local" && !url ? (
         <Panel title={t("detailTitle")}><p className="muted book-notice" role="status">{t("storageNotConfigured")}</p></Panel>
       ) : (
         <>
-          <BookReader
-            url={url}
-            ext={ext}
-            track={{ type: "book", provider: effectiveProvider, providerId: effectiveProviderId, title, image: effectiveImage, unit: null }}
-          />
+          {effectiveProvider === "local" ? (
+            <BookReader
+              url={url as string}
+              ext={ext}
+              track={{ type: "book", provider: effectiveProvider, providerId: effectiveProviderId, title, image: effectiveImage, unit: null }}
+            />
+          ) : (
+            <TextBookReader
+              provider={effectiveProvider}
+              providerId={effectiveProviderId}
+              track={{ type: "book", provider: effectiveProvider, providerId: effectiveProviderId, title, image: effectiveImage, unit: null }}
+            />
+          )}
           <TrackForm type="book" provider={effectiveProvider} providerId={effectiveProviderId} title={title} image={effectiveImage} unit={null} />
         </>
       )}
