@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { getTmdbInfo, searchTmdb } from "./tmdb";
 import type { DailyResult } from "./daily-types";
 
 export type MediaKind = "anime" | "manga" | "movie" | "tv";
@@ -8,11 +9,12 @@ export type MediaInfo = {
   title: string;
   image: string | null;
   description: string | null;
+  imdbId?: string | null;
   episodes: Array<{ id: string; title: string; number: number | null }>;
 };
 export type PlaySource = { url: string; quality: string; isM3U8: boolean };
 
-type MediaFetch<T> =
+export type MediaFetch<T> =
   | { configured: true; data: T }
   | { configured: false; error: string };
 
@@ -54,6 +56,13 @@ function str(v: unknown): string {
 }
 
 export async function searchMedia(kind: MediaKind, q: string, provider?: string): Promise<MediaFetch<SearchResultItem[]>> {
+  // Film/serial: TMDB dulu (provider Consumet film mati dari IP server);
+  // provider="tmdb" eksplisit juga selalu lewat TMDB.
+  if ((kind === "movie" || kind === "tv") && (provider === "tmdb" || !provider)) {
+    const tmdb = await searchTmdb(kind, q);
+    if (tmdb) return tmdb;
+    if (provider === "tmdb") return { configured: false, error: "TMDB belum dikonfigurasi (TMDB_API_KEY)." };
+  }
   const providerParam = provider ? `&provider=${encodeURIComponent(provider)}` : "";
   const result = await mediaFetch<{ provider?: string; results?: Array<Record<string, unknown>> }>(
     `/search/${kind}?q=${encodeURIComponent(q)}${providerParam}`,
@@ -77,6 +86,11 @@ export async function getMediaInfo(
   provider?: string,
   type?: string,
 ): Promise<MediaFetch<MediaInfo>> {
+  if (provider === "tmdb" && (kind === "movie" || kind === "tv")) {
+    const tmdb = await getTmdbInfo(kind, id);
+    if (tmdb) return tmdb;
+    return { configured: false, error: "Detail TMDB tidak ditemukan atau TMDB_API_KEY belum dikonfigurasi." };
+  }
   const params = new URLSearchParams();
   if (provider) params.set("provider", provider);
   if (type) params.set("type", type);
