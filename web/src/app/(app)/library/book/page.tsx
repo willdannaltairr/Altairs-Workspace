@@ -41,7 +41,7 @@ export default async function LibraryBookPage({
 
   return (
     <>
-      <Link href="/library" className="note-back"><ArrowLeft size={15} aria-hidden="true" /> {t("backToLibrary")}</Link>
+      <Link href="/library/books" className="note-back"><ArrowLeft size={15} aria-hidden="true" /> {t("backToLibrary")}</Link>
       <header>
         <p className="eyebrow">{ext.toUpperCase()} · {effectiveProvider}</p>
         <h1 className="book-title">{title}</h1>

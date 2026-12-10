@@ -77,7 +77,7 @@ export default async function LibraryItemPage({
 
   return (
     <>
-      <Link href="/library" className="note-back"><ArrowLeft size={15} aria-hidden="true" /> {t("backToLibrary")}</Link>
+      <Link href={kind === "movie" ? "/library/movies" : kind === "tv" ? "/library/tv" : kind === "anime" ? "/library/anime" : kind === "manga" ? "/library/manga" : "/library"} className="note-back"><ArrowLeft size={15} aria-hidden="true" /> {t("backToLibrary")}</Link>
 
       {!infoRes ? (
         <Panel title={t("detailTitle")}><EmptyLine>{t("invalidMsg")}</EmptyLine></Panel>
