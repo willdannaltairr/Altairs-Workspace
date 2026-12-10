@@ -39,7 +39,9 @@ function poster(v: unknown): string | null {
 export async function searchTmdb(kind: "movie" | "tv", q: string): Promise<MediaFetch<SearchResultItem[]> | null> {
   if (!tmdbKey()) return null;
   const data = await tmdbGet(`/search/${kind}?query=${encodeURIComponent(q)}&include_adult=false&page=1&language=en-US`);
-  if (!data) return null;
+  // Kunci terkonfigurasi tapi TMDB gagal: laporkan jelas, jangan jatuh ke
+  // provider Consumet yang mati (pesan errornya menyesatkan dan lama).
+  if (!data) return { configured: false, error: "TMDB tidak menjawab. Periksa TMDB_API_KEY di environment production." };
   const rows = Array.isArray(data.results) ? (data.results as Array<Record<string, unknown>>) : [];
   return {
     configured: true,
