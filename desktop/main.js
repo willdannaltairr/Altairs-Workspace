@@ -440,6 +440,40 @@ if (!app.requestSingleInstanceLock()) {
 
     app.on("web-contents-created", (_event, contents) => hardenWebContents(contents));
 
+    // Ad blocker jaringan khusus shell Electron: permintaan ke domain iklan
+    // dibatalkan sebelum dimuat, termasuk dari frame embed film. Di web/PWA
+    // lapisan yang sama adalah sandbox iframe tanpa allow-popups.
+    const AD_HOSTS = [
+      "doubleclick.net",
+      "googlesyndication.com",
+      "googletagmanager.com",
+      "googleadservices.com",
+      "popads.net",
+      "popcash.net",
+      "exoclick.com",
+      "propellerads.com",
+      "adsterra.com",
+      "trafficjunky.com",
+      "mgid.com",
+      "outbrain.com",
+      "taboola.com",
+      "amazon-adsystem.com",
+      "scorecardresearch.com",
+      "criteo.com",
+    ];
+    session.defaultSession.webRequest.onBeforeRequest(
+      { urls: ["http://*/*", "https://*/*"] },
+      (details, callback) => {
+        try {
+          const host = new URL(details.url).hostname;
+          const blocked = AD_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+          callback({ cancel: blocked });
+        } catch {
+          callback({ cancel: false });
+        }
+      },
+    );
+
     createWindow();
     if (!SMOKE) {
       setupTray();
