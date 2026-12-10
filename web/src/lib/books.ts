@@ -48,7 +48,7 @@ async function gutendexAttempt(
     const res = await fetch(`https://gutendex.com${path}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "User-Agent": "AltairsWorkspace/0.1 (personal library)" },
     });
     if (!res.ok) return { data: null, error: `Gutendex menjawab ${res.status}` };
     return { data: (await res.json().catch(() => null)) as GutendexData, error: null };
@@ -74,10 +74,10 @@ export async function searchGutenbergBooksDetailed(q: string): Promise<{
   error: string | null;
 }> {
   const query = q.trim();
-  if (!query) return { books: [], error: null };
-  const { data, error } = await gutendexGetDetailed(
-    `/books/?search=${encodeURIComponent(query)}`,
-  );
+  // Tanpa kata kunci tampilkan daftar default Gutendex, bukan halaman kosong:
+  // pengguna membuka kategori buku harus langsung melihat buku.
+  const path = query ? `/books/?search=${encodeURIComponent(query)}` : "/books/";
+  const { data, error } = await gutendexGetDetailed(path);
   const rows = Array.isArray((data as { results?: RawBook[] })?.results)
     ? ((data as { results: RawBook[] }).results)
     : [];

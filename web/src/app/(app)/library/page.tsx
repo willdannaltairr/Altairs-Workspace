@@ -38,7 +38,7 @@ export default async function LibraryPage({
   const [searchRes, musicTracks, bookRes, shelfRes] = await Promise.all([
     q && !isMusic && !isBook ? searchMedia(kind, q) : Promise.resolve(null),
     isMusic ? searchMusicTracks(q) : Promise.resolve(null),
-    isBook && q ? searchGutenbergBooksDetailed(q) : Promise.resolve({ books: [], error: null }),
+    isBook ? searchGutenbergBooksDetailed(q) : Promise.resolve({ books: [], error: null }),
     shelfPromise,
   ]);
   const shelf = shelfRes.state === "ready" ? shelfRes.data : [];
