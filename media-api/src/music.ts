@@ -2,7 +2,7 @@
 // milik pengguna, GPL-3.0 — lihat src/ytmusic/LICENSE.txt). Katalog YouTube Music
 // anonim + ekstraksi audio tokenless; tanpa kunci dan tanpa dependency luar.
 // Dari IP datacenter YouTube sering menjawab "unavailable" untuk player, jadi
-// ekstraksi dicoba lewat beberapa klien lalu instance Invidious sebagai cadangan.
+// ekstraksi tokenless (VISIONOS) lalu instance Invidious sebagai cadangan.
 
 import { MusicCatalog, Session, StreamExtractor } from "./ytmusic/index.js";
 
@@ -133,17 +133,6 @@ export async function getMusicAudio(videoId: string): Promise<{ url: string; mim
 
   try {
     const stream = await libs().extractor.extract(videoId, { audioQuality: "auto" });
-    return { url: stream.url, mime: stream.mimeType };
-  } catch (error) {
-    errors.push(error instanceof Error ? error.message : String(error));
-  }
-
-  try {
-    const alt = new StreamExtractor({
-      session: session as Session,
-      clients: ["ANDROID_VR_1_61_48", "ANDROID_VR_1_43_32", "VISIONOS_0_1"],
-    });
-    const stream = await alt.extract(videoId, { audioQuality: "auto" });
     return { url: stream.url, mime: stream.mimeType };
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
