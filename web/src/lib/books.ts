@@ -24,8 +24,11 @@ function mapBook(r: RawBook): GutenbergBook | null {
   const id = typeof r.id === "number" ? String(r.id) : str(r.id);
   if (!/^\d+$/.test(id)) return null;
   const formats = r.formats ?? {};
-  const epubUrl =
-    str(formats["application/epub+zip"]) || str(formats["application/epub+xml"]) || null;
+  const epubKey =
+    "application/epub+zip" in formats
+      ? "application/epub+zip"
+      : Object.keys(formats).find((k) => k.includes("epub"));
+  const epubUrl = epubKey ? str(formats[epubKey]) || null : null;
   const author = (r.authors ?? []).map((a) => str(a.name)).filter(Boolean).join(", ") || null;
   return {
     id,
@@ -36,30 +39,56 @@ function mapBook(r: RawBook): GutenbergBook | null {
   };
 }
 
-async function gutendexGet(path: string): Promise<RawBook | { results?: RawBook[] } | null> {
+type GutendexData = RawBook | { results?: RawBook[] } | null;
+
+async function gutendexAttempt(
+  path: string,
+): Promise<{ data: GutendexData; error: string | null }> {
   try {
     const res = await fetch(`https://gutendex.com${path}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
       headers: { Accept: "application/json" },
     });
-    if (!res.ok) return null;
-    return (await res.json().catch(() => null)) as RawBook | { results?: RawBook[] } | null;
+    if (!res.ok) return { data: null, error: `Gutendex menjawab ${res.status}` };
+    return { data: (await res.json().catch(() => null)) as GutendexData, error: null };
   } catch {
-    return null;
+    return { data: null, error: "Gutendex tidak dapat dihubungi" };
   }
 }
 
-export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> {
+async function gutendexGetDetailed(
+  path: string,
+): Promise<{ data: GutendexData; error: string | null }> {
+  const first = await gutendexAttempt(path);
+  if (first.data || !first.error) return first;
+  return gutendexAttempt(path);
+}
+
+async function gutendexGet(path: string): Promise<GutendexData> {
+  return (await gutendexGetDetailed(path)).data;
+}
+
+export async function searchGutenbergBooksDetailed(q: string): Promise<{
+  books: GutenbergBook[];
+  error: string | null;
+}> {
   const query = q.trim();
-  if (!query) return [];
-  const data = await gutendexGet(`/books/?search=${encodeURIComponent(query)}`);
+  if (!query) return { books: [], error: null };
+  const { data, error } = await gutendexGetDetailed(
+    `/books/?search=${encodeURIComponent(query)}`,
+  );
   const rows = Array.isArray((data as { results?: RawBook[] })?.results)
     ? ((data as { results: RawBook[] }).results)
     : [];
-  return rows
+  const books = rows
     .map(mapBook)
     .filter((b): b is GutenbergBook => b !== null && b.epubUrl !== null);
+  return { books, error: books.length === 0 ? error : null };
+}
+
+export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> {
+  return (await searchGutenbergBooksDetailed(q)).books;
 }
 
 export async function getGutenbergBook(id: string): Promise<GutenbergBook | null> {

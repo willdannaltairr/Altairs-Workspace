@@ -6,7 +6,7 @@ import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookUpload } from "@/components/media/book-upload";
 import { MusicPlayer } from "@/components/media/music-player";
 import { searchMusicTracks } from "@/lib/music";
-import { searchGutenbergBooks } from "@/lib/books";
+import { searchGutenbergBooksDetailed } from "@/lib/books";
 
 export const metadata = { title: "Library" };
 export const dynamic = "force-dynamic";
@@ -35,13 +35,15 @@ export default async function LibraryPage({
   const q = (params.q ?? "").trim();
 
   const shelfPromise = getShelf();
-  const [searchRes, musicTracks, books, shelfRes] = await Promise.all([
+  const [searchRes, musicTracks, bookRes, shelfRes] = await Promise.all([
     q && !isMusic && !isBook ? searchMedia(kind, q) : Promise.resolve(null),
     isMusic ? searchMusicTracks(q) : Promise.resolve(null),
-    isBook && q ? searchGutenbergBooks(q) : Promise.resolve([]),
+    isBook && q ? searchGutenbergBooksDetailed(q) : Promise.resolve({ books: [], error: null }),
     shelfPromise,
   ]);
   const shelf = shelfRes.state === "ready" ? shelfRes.data : [];
+  const books = bookRes.books;
+  const booksError = bookRes.error;
   const continuing = shelf.filter((s) => s.status === "in_progress");
   const ownBooks = shelf.filter((s) => s.type === "book");
 
@@ -125,7 +127,7 @@ export default async function LibraryPage({
               ))}
             </ul>
           ) : q ? (
-            <EmptyLine>{t("noResults")}</EmptyLine>
+            <EmptyLine>{booksError ?? t("noResults")}</EmptyLine>
           ) : (
             <p className="muted lib-hint">{t("searchHint")}</p>
           )
