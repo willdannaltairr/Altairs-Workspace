@@ -346,6 +346,29 @@ app.get("/diag/tmdb", requireToken, async (req, res) => {
   }
 });
 
+// Diagnostik Gutendex dari IP server ini: membuktikan apakah pencarian buku
+// gagal di produksi karena IP datacenter, atau karena kode aplikasi.
+app.get("/diag/books", requireToken, async (req, res) => {
+  const started = Date.now();
+  try {
+    const upstream = await fetch(
+      `https://gutendex.com/books/?search=${encodeURIComponent(q(req, "q", "meditations"))}`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "AltairsWorkspace/0.1 (personal library)" },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const json = (await upstream.json().catch(() => null)) as { results?: unknown[] } | null;
+    res.json({
+      ms: Date.now() - started,
+      status: upstream.status,
+      count: Array.isArray(json?.results) ? json.results.length : null,
+    });
+  } catch (error) {
+    res.json({ ms: Date.now() - started, status: 0, error: messageOf(error) });
+  }
+});
+
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });
