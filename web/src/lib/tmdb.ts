@@ -12,17 +12,30 @@ async function tmdbGet(path: string): Promise<Record<string, unknown> | null> {
   const key = tmdbKey();
   if (!key) return null;
   const sep = path.includes("?") ? "&" : "?";
-  try {
-    const res = await fetch(`https://api.themoviedb.org/3${path}${sep}api_key=${encodeURIComponent(key)}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) return null;
-    return (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  } catch {
-    return null;
+  const url = `https://api.themoviedb.org/3${path}${sep}api_key=${encodeURIComponent(key)}`;
+  // Dua percobaan: timeout sesaat di jaringan server tidak boleh langsung
+  // menggagalkan pencarian. Status HTTP dan pesan error dicatat (tanpa kunci)
+  // supaya kegagalan produksi bisa didiagnosis dari log Vercel.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) {
+        console.error(`TMDB menjawab ${res.status} untuk ${path.split("?")[0]} (percobaan ${attempt + 1})`);
+        continue;
+      }
+      return (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    } catch (error) {
+      console.error(
+        `TMDB gagal ${path.split("?")[0]} (percobaan ${attempt + 1}):`,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
+  return null;
 }
 
 function str(v: unknown): string {

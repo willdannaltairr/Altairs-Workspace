@@ -41,7 +41,16 @@ async function mediaFetch<T>(path: string): Promise<MediaFetch<T>> {
     }
     return { configured: true, data };
   } catch (error) {
-    return { configured: false, error: error instanceof Error ? error.message : "media-api tidak terjangkau" };
+    const timedOut =
+      error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return {
+      configured: false,
+      error: timedOut
+        ? "media-api tidak menjawab dalam waktu yang ditentukan. Coba lagi sebentar lagi."
+        : error instanceof Error
+          ? error.message
+          : "media-api tidak terjangkau",
+    };
   }
 }
 
