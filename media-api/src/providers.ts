@@ -77,14 +77,15 @@ const REGISTRY: Record<MediaKind, Record<string, ProviderEntry>> = {
     hianime: { name: "hianime", kind: "anime", make: () => new ANIME.Hianime() },
   },
   manga: {
-    // ComicK terbukti mengembalikan halaman bab dari IP produksi; MangaDex
-    // mengembalikan daftar kosong untuk path bab-nya saat ini.
-    comick: { name: "comick", kind: "manga", make: () => new MANGA.ComicK() },
-    mangadex: { name: "mangadex", kind: "manga", make: () => new MANGA.MangaDex() },
-    mangahere: { name: "mangahere", kind: "manga", make: () => new MANGA.MangaHere() },
-    mangapill: { name: "mangapill", kind: "manga", make: () => new MANGA.MangaPill() },
-    asurascans: { name: "asurascans", kind: "manga", make: () => new MANGA.AsuraScans() },
+    // WeebCentral terbukti satu-satunya rantai penuh (search->info->pages->gambar
+    // lewat proxy) yang berhasil dari IP produksi. ComicK/MangaPill halamannya
+    // ada tapi CDN gambarnya menjawab 403, MangaDex mengembalikan 0 halaman.
     weebcentral: { name: "weebcentral", kind: "manga", make: () => new MANGA.WeebCentral() },
+    mangahere: { name: "mangahere", kind: "manga", make: () => new MANGA.MangaHere() },
+    comick: { name: "comick", kind: "manga", make: () => new MANGA.ComicK() },
+    mangapill: { name: "mangapill", kind: "manga", make: () => new MANGA.MangaPill() },
+    mangadex: { name: "mangadex", kind: "manga", make: () => new MANGA.MangaDex() },
+    asurascans: { name: "asurascans", kind: "manga", make: () => new MANGA.AsuraScans() },
   },
   movie: {
     sflix: { name: "sflix", kind: "movie", make: () => new MOVIES.SFlix() },
