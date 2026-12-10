@@ -56,18 +56,22 @@ export default async function LibraryItemPage({
     unit: selected?.number ?? null,
   };
 
-  // Film/serial/anime dari TMDB diputar lewat embed multiembed mode IMDb
-  // (terverifikasi memuat pemutar; mode tmdb bisa memetakan ke judul lain).
+  // Film/serial/anime dari TMDB diputar lewat embed vidlink mode TMDB.
+  // Multiembed ditinggalkan: klik play-nya menjalankan Cloudflare Turnstile
+  // di iframe pihak ketiga bersarang sehingga token tidak pernah terbit dan
+  // pemutar menggantung di "loading server..." selamanya. 2Embed mode IMDb
+  // disiapkan sebagai tautan cadangan bila server utama gagal memuat.
   const isTmdb = provider === "tmdb" && (kind === "movie" || kind === "tv" || kind === "anime");
   let embedUrl: string | null = null;
-  if (isTmdb && info?.imdbId && selected) {
+  let fallbackUrl: string | null = null;
+  if (isTmdb && /^\d+$/.test(id) && selected) {
+    const [season, ep] = selected.id.split(":");
     if (kind === "movie") {
-      embedUrl = `https://multiembed.mov/?video_id=${info.imdbId}`;
-    } else {
-      const [season, ep] = selected.id.split(":");
-      if (season && ep) {
-        embedUrl = `https://multiembed.mov/?video_id=${info.imdbId}&s=${season}&e=${ep}`;
-      }
+      embedUrl = `https://vidlink.pro/movie/${id}`;
+      if (info?.imdbId) fallbackUrl = `https://www.2embed.cc/embed/movie?imdb=${info.imdbId}`;
+    } else if (season && ep) {
+      embedUrl = `https://vidlink.pro/tv/${id}/${season}/${ep}`;
+      if (info?.imdbId) fallbackUrl = `https://www.2embed.cc/embed/tv?imdb=${info.imdbId}&s=${season}&e=${ep}`;
     }
   }
 
@@ -125,7 +129,12 @@ export default async function LibraryItemPage({
                       loading="lazy"
                       referrerPolicy="strict-origin-when-cross-origin"
                     />
-                    <style>{`.embed-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-card); background: #000; }`}</style>
+                    {fallbackUrl ? (
+                      <p className="muted embed-fallback">
+                        2Embed: <a href={fallbackUrl} target="_blank" rel="noreferrer">2Embed</a>
+                      </p>
+                    ) : null}
+                    <style>{`.embed-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-card); background: #000; } .embed-fallback { margin-top: var(--space-2); font-size: var(--text-sm); } .embed-fallback a { color: var(--accent); }`}</style>
                   </>
                 ) : (
                   <p className="muted item-notice" role="status">{t("noSources")}</p>
