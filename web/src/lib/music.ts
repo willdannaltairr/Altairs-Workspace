@@ -1,6 +1,6 @@
-// Musik dari media-api (instance Invidious): katalog lagu lengkap, gratis.
-// Dipakai hanya di server (halaman Library); URL stream per lagu dikirim ke klien
-// untuk dimainkan langsung oleh elemen <audio>.
+// Musik dari media-api (ytmusic-js): katalog lagu lengkap, gratis.
+// Dipakai hanya di server (halaman Library); resolusi URL stream dilakukan
+// saat lagu diputar lewat /api/music/stream, bukan saat pencarian.
 export type MusicTrack = {
   id: string;
   title: string;
