@@ -322,6 +322,30 @@ app.get("/music/stream/:id", requireToken, async (req, res) => {
   }
 });
 
+app.get("/diag/tmdb", requireToken, async (req, res) => {
+  const key = process.env.TMDB_API_KEY?.trim();
+  if (!key) {
+    res.json({ configured: false });
+    return;
+  }
+  const started = Date.now();
+  try {
+    const upstream = await fetch(
+      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(q(req, "q", "inception"))}&api_key=${encodeURIComponent(key)}`,
+      { signal: AbortSignal.timeout(10_000) },
+    );
+    const json = (await upstream.json().catch(() => null)) as { results?: unknown[] } | null;
+    res.json({
+      configured: true,
+      ms: Date.now() - started,
+      status: upstream.status,
+      count: Array.isArray(json?.results) ? json.results.length : null,
+    });
+  } catch (error) {
+    res.json({ configured: true, ms: Date.now() - started, status: 0, error: messageOf(error) });
+  }
+});
+
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });
