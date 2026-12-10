@@ -25,7 +25,7 @@ function saveMusicProgress(track: MusicTrack, audio: HTMLAudioElement | null, co
   if (!completed && percent < 2) return;
   const form = new FormData();
   form.set("type", "music");
-  form.set("provider", "audius");
+  form.set("provider", "ytmusic");
   form.set("providerId", track.id);
   form.set("title", track.title);
   if (track.image) form.set("image", track.image);
