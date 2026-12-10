@@ -66,27 +66,37 @@ type ProviderEntry = {
  * Kalau satu penyedia mati, ganti di sini — UI tidak perlu tahu.
  */
 const REGISTRY: Record<MediaKind, Record<string, ProviderEntry>> = {
+  // Urutan di sini adalah urutan fallback pencarian: yang paling cepat/gagal
+  // terakhir ditaruh belakangan agar pencarian tidak menunggu timeout panjang.
   anime: {
-    hianime: { name: "hianime", kind: "anime", make: () => new ANIME.Hianime() },
     animekai: { name: "animekai", kind: "anime", make: () => new ANIME.AnimeKai() },
     animepahe: { name: "animepahe", kind: "anime", make: () => new ANIME.AnimePahe() },
     kickassanime: { name: "kickassanime", kind: "anime", make: () => new ANIME.KickAssAnime() },
+    animesaturn: { name: "animesaturn", kind: "anime", make: () => new ANIME.AnimeSaturn() },
+    animeunity: { name: "animeunity", kind: "anime", make: () => new ANIME.AnimeUnity() },
+    hianime: { name: "hianime", kind: "anime", make: () => new ANIME.Hianime() },
   },
   manga: {
-    mangadex: { name: "mangadex", kind: "manga", make: () => new MANGA.MangaDex() },
+    // ComicK terbukti mengembalikan halaman bab dari IP produksi; MangaDex
+    // mengembalikan daftar kosong untuk path bab-nya saat ini.
     comick: { name: "comick", kind: "manga", make: () => new MANGA.ComicK() },
+    mangadex: { name: "mangadex", kind: "manga", make: () => new MANGA.MangaDex() },
+    mangahere: { name: "mangahere", kind: "manga", make: () => new MANGA.MangaHere() },
+    mangapill: { name: "mangapill", kind: "manga", make: () => new MANGA.MangaPill() },
     asurascans: { name: "asurascans", kind: "manga", make: () => new MANGA.AsuraScans() },
     weebcentral: { name: "weebcentral", kind: "manga", make: () => new MANGA.WeebCentral() },
   },
   movie: {
+    sflix: { name: "sflix", kind: "movie", make: () => new MOVIES.SFlix() },
+    goku: { name: "goku", kind: "movie", make: () => new MOVIES.Goku() },
     flixhq: { name: "flixhq", kind: "movie", make: () => new MOVIES.FlixHQ() },
     himovies: { name: "himovies", kind: "movie", make: () => new MOVIES.HiMovies() },
-    sflix: { name: "sflix", kind: "movie", make: () => new MOVIES.SFlix() },
   },
   tv: {
+    sflix: { name: "sflix", kind: "tv", make: () => new MOVIES.SFlix() },
+    goku: { name: "goku", kind: "tv", make: () => new MOVIES.Goku() },
     flixhq: { name: "flixhq", kind: "tv", make: () => new MOVIES.FlixHQ() },
     himovies: { name: "himovies", kind: "tv", make: () => new MOVIES.HiMovies() },
-    sflix: { name: "sflix", kind: "tv", make: () => new MOVIES.SFlix() },
   },
 };
 
@@ -107,6 +117,16 @@ export function getProvider(kind: MediaKind, requested?: string): ProviderEntry 
   const entry = available[name];
   if (!entry) throw new Error(`Tidak ada penyedia untuk jenis ${kind}`);
   return entry;
+}
+
+/**
+ * Rantai fallback pencarian: bila provider diminta eksplisit, hanya itu;
+ * bila tidak, semua provider jenis itu dalam urutan registry.
+ */
+export function providerChain(kind: MediaKind, requested?: string): ProviderEntry[] {
+  const available = REGISTRY[kind];
+  if (requested && available[requested]) return [available[requested]];
+  return Object.values(available);
 }
 
 export function getInstance(entry: ProviderEntry): AnyProvider {

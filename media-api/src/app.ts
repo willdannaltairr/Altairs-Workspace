@@ -6,6 +6,7 @@ import { assertPublicUrl, looksLikePlaylist } from "./guard.js";
 import {
   getInstance,
   getProvider,
+  providerChain,
   isKind,
   registrySummary,
   type AnimeLike,
@@ -88,18 +89,37 @@ app.get("/search/:kind", requireToken, async (req, res) => {
     return;
   }
 
-  const entry = getProvider(kind, q(req, "provider"));
-  const instance = getInstance(entry);
+  // Fallback berantai: banyak provider mati/diblokir dari IP server, jadi
+  // pencarian mencoba provider berikutnya sampai ada yang berhasil.
+  // Provider yang diminta eksplisit lewat ?provider= tetap dipakai tunggal.
+  const chain = providerChain(kind, q(req, "provider") || undefined);
+  let firstSuccess: { name: string; data: SearchPayload & { results?: unknown[] } } | null = null;
+  let lastError: unknown = null;
+  let lastName = chain[chain.length - 1]?.name ?? kind;
 
-  try {
-    const data = await cached<SearchPayload & { results?: unknown[] }>(
-      `search:${kind}:${entry.name}:${query}`,
-      async () => (await instance.search(query)) as SearchPayload,
-    );
-    res.json({ provider: entry.name, ...data });
-  } catch (error) {
-    res.status(502).json({ error: messageOf(error), provider: entry.name });
+  for (const entry of chain) {
+    lastName = entry.name;
+    const instance = getInstance(entry);
+    try {
+      const data = await cached<SearchPayload & { results?: unknown[] }>(
+        `search:${kind}:${entry.name}:${query}`,
+        async () => (await instance.search(query)) as SearchPayload,
+      );
+      if (Array.isArray(data.results) && data.results.length > 0) {
+        res.json({ provider: entry.name, ...data });
+        return;
+      }
+      if (!firstSuccess) firstSuccess = { name: entry.name, data };
+    } catch (error) {
+      lastError = error;
+    }
   }
+
+  if (firstSuccess) {
+    res.json({ provider: firstSuccess.name, ...firstSuccess.data });
+    return;
+  }
+  res.status(502).json({ error: messageOf(lastError), provider: lastName });
 });
 
 app.get("/info/:kind/:id", requireToken, async (req, res) => {
