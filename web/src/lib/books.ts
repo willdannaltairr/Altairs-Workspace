@@ -3,6 +3,7 @@
 // /api/books/file supaya reader epub.js tidak terhalang CORS.
 export type GutenbergBook = {
   id: string;
+  provider: "gutenberg" | "ia";
   title: string;
   author: string | null;
   image: string | null;
@@ -32,6 +33,7 @@ function mapBook(r: RawBook): GutenbergBook | null {
   const author = (r.authors ?? []).map((a) => str(a.name)).filter(Boolean).join(", ") || null;
   return {
     id,
+    provider: "gutenberg",
     title: str(r.title) || "—",
     author,
     image: str(formats["image/jpeg"]) || null,
@@ -77,14 +79,19 @@ export async function searchGutenbergBooksDetailed(q: string): Promise<{
   // Tanpa kata kunci tampilkan daftar default Gutendex, bukan halaman kosong:
   // pengguna membuka kategori buku harus langsung melihat buku.
   const path = query ? `/books/?search=${encodeURIComponent(query)}` : "/books/";
-  const { data, error } = await gutendexGetDetailed(path);
-  const rows = Array.isArray((data as { results?: RawBook[] })?.results)
-    ? ((data as { results: RawBook[] }).results)
+  // Pencarian berkata kunci: satu percobaan Gutendex cukup — bila gagal atau
+  // kosong, langsung fallback ke Open Library/IA (lebih hemat waktu fungsi).
+  const gut = query ? await gutendexAttempt(path) : await gutendexGetDetailed(path);
+  const rows = Array.isArray((gut.data as { results?: RawBook[] })?.results)
+    ? ((gut.data as { results: RawBook[] }).results)
     : [];
   const books = rows
     .map(mapBook)
     .filter((b): b is GutenbergBook => b !== null && b.epubUrl !== null);
-  return { books, error: books.length === 0 ? error : null };
+  if (books.length > 0) return { books, error: null };
+  const iaBooks = await searchIaBooks(query);
+  if (iaBooks.length > 0) return { books: iaBooks, error: null };
+  return { books: [], error: gut.error };
 }
 
 export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> {
@@ -101,7 +108,7 @@ export async function getGutenbergBook(id: string): Promise<GutenbergBook | null
   // untuk id numerik terverifikasi cepat (jawaban Range 206 berheader PK/ZIP).
   const epubUrl = await resolveDirectEpubUrl(id);
   if (!epubUrl) return book;
-  return { ...(book ?? { id, title: "", author: null, image: null }), epubUrl };
+  return { ...(book ?? { id, provider: "gutenberg" as const, title: "", author: null, image: null }), epubUrl };
 }
 
 const directEpubCache = new Map<string, string>();
@@ -137,4 +144,97 @@ async function resolveDirectEpubUrl(id: string): Promise<string | null> {
     }
   }
   return null;
+}
+
+// ---- Sumber cadangan: Open Library (pencarian) + Internet Archive (berkas EPUB) ----
+// Dipakai hanya bila Gutendex gagal/kosong. Berkas EPUB dipilih yang publik dan
+// tidak terenkripsi (nama *_encrypted adalah LCP/DRM — epub.js tidak bisa membacanya).
+
+type IaFile = { name?: unknown; private?: unknown };
+type IaMetadata = {
+  metadata?: { title?: unknown; creator?: unknown };
+  files?: IaFile[];
+};
+type IaSearchDoc = {
+  title?: unknown;
+  author_name?: unknown;
+  ia?: unknown;
+  cover_i?: unknown;
+};
+
+async function fetchJsonOrNull(url: string, timeoutMs: number): Promise<unknown | null> {
+  try {
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: "application/json", "User-Agent": "AltairsWorkspace/0.1 (personal library)" },
+    });
+    if (!res.ok) return null;
+    return (await res.json().catch(() => null)) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function isIaPrivateFile(f: IaFile): boolean {
+  return f.private === true || f.private === "true";
+}
+
+export async function getIaBook(
+  id: string,
+  hint?: { title?: string; author?: string | null; coverI?: number | null },
+): Promise<GutenbergBook | null> {
+  if (!/^[A-Za-z0-9_-]{3,120}$/.test(id)) return null;
+  const body = (await fetchJsonOrNull(
+    `https://archive.org/metadata/${encodeURIComponent(id)}`,
+    12_000,
+  )) as IaMetadata | null;
+  if (!body) return null;
+  const files = (body.files ?? []).filter(
+    (f): f is IaFile => typeof f?.name === "string" && f.name.toLowerCase().endsWith(".epub"),
+  );
+  const preferred = files.find((f) => f.name === `${id}.epub`);
+  const file = [preferred, ...files].find(
+    (f) => f && !isIaPrivateFile(f) && !String(f.name).includes("_encrypted"),
+  );
+  if (!file || typeof file.name !== "string") return null;
+  const metaTitle = typeof body.metadata?.title === "string" ? body.metadata.title : "";
+  const metaAuthor =
+    typeof body.metadata?.creator === "string" ? body.metadata.creator : null;
+  return {
+    id,
+    provider: "ia",
+    title: metaTitle || hint?.title || id,
+    author: metaAuthor || hint?.author || null,
+    image: hint?.coverI
+      ? `https://covers.openlibrary.org/b/ia/${encodeURIComponent(id)}-M.jpg`
+      : `https://archive.org/services/img/${encodeURIComponent(id)}`,
+    epubUrl: `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(file.name)}`,
+  };
+}
+
+export async function searchIaBooks(q: string): Promise<GutenbergBook[]> {
+  const query = q.trim();
+  if (!query) return [];
+  const body = (await fetchJsonOrNull(
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,ia,cover_i`,
+    12_000,
+  )) as { docs?: IaSearchDoc[] } | null;
+  const docs = (body?.docs ?? [])
+    .filter((d) => Array.isArray(d.ia) && d.ia.length > 0)
+    .slice(0, 6);
+  const books = await Promise.all(
+    docs.map(async (d) => {
+      const iaId = String((d.ia as unknown[])[0]);
+      const authorNames = Array.isArray(d.author_name)
+        ? (d.author_name as unknown[]).map((a) => str(a)).filter(Boolean).join(", ")
+        : "";
+      return getIaBook(iaId, {
+        title: str(d.title) || undefined,
+        author: authorNames || null,
+        coverI: typeof d.cover_i === "number" ? d.cover_i : null,
+      });
+    }),
+  );
+  return books.filter((b): b is GutenbergBook => b !== null && b.epubUrl !== null);
 }

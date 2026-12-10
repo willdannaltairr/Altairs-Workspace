@@ -112,8 +112,8 @@ export default async function LibraryPage({
           books.length > 0 ? (
             <ul className="result-grid">
               {books.map((b) => (
-                <li key={b.id}>
-                  <Link href={`/library/book?provider=gutenberg&id=${b.id}&title=${encodeURIComponent(b.title)}`} className="result-card">
+                <li key={`${b.provider}-${b.id}`}>
+                  <Link href={`/library/book?provider=${b.provider}&id=${b.id}&title=${encodeURIComponent(b.title)}`} className="result-card">
                     {b.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={b.image} alt="" className="result-image" loading="lazy" />
