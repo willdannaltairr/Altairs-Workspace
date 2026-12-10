@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { searchMedia, getShelf, type MediaKind } from "@/lib/media";
 import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookUpload } from "@/components/media/book-upload";
+import { MusicPlayer } from "@/components/media/music-player";
+import { searchMusicTracks } from "@/lib/music";
 
 export const metadata = { title: "Library" };
 export const dynamic = "force-dynamic";
@@ -24,7 +26,8 @@ export default async function LibraryPage({
   const nav = await getTranslations("nav");
   const t = await getTranslations("media");
   const params = await searchParams;
-  const kind: MediaKind = (KINDS as string[]).includes(params.kind ?? "") ? (params.kind as MediaKind) : "anime";
+  const isMusic = params.kind === "music";
+  const kind: MediaKind = !isMusic && (KINDS as string[]).includes(params.kind ?? "") ? (params.kind as MediaKind) : "anime";
   const q = (params.q ?? "").trim();
 
   const shelfRes = await getShelf();
@@ -32,7 +35,8 @@ export default async function LibraryPage({
   const continuing = shelf.filter((s) => s.status === "in_progress");
   const ownBooks = shelf.filter((s) => s.type === "book");
 
-  const searchRes = q ? await searchMedia(kind, q) : null;
+  const searchRes = q && !isMusic ? await searchMedia(kind, q) : null;
+  const musicTracks = isMusic ? await searchMusicTracks(q) : null;
 
   return (
     <>
@@ -82,10 +86,11 @@ export default async function LibraryPage({
 
       <Panel title={t("searchTitle")}>
         <form className="lib-search" action="/library" method="get" role="search">
-          <select name="kind" className="field lib-kind" defaultValue={kind} aria-label={t("kind")}>
+          <select name="kind" className="field lib-kind" defaultValue={isMusic ? "music" : kind} aria-label={t("kind")}>
             {KINDS.map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
+            <option value="music">{t("music")}</option>
           </select>
           <input name="q" className="field lib-q" defaultValue={q} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} />
           <button type="submit" className="btn btn-primary lib-btn">
@@ -93,7 +98,16 @@ export default async function LibraryPage({
           </button>
         </form>
 
-        {searchRes && !searchRes.configured ? (
+        {isMusic ? (
+          musicTracks && musicTracks.length > 0 ? (
+            <>
+              <p className="eyebrow music-panel-label">{q ? t("searchTitle") : t("musicTrending")}</p>
+              <MusicPlayer tracks={musicTracks} />
+            </>
+          ) : (
+            <EmptyLine>{t("noResults")}</EmptyLine>
+          )
+        ) : searchRes && !searchRes.configured ? (
           <p className="lib-notice muted" role="status">{searchRes.error}</p>
         ) : searchRes && searchRes.configured && searchRes.data.length === 0 ? (
           <EmptyLine>{t("noResults")}</EmptyLine>
