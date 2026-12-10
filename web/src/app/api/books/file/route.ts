@@ -1,15 +1,18 @@
-import { getGutenbergBook } from "@/lib/books";
+import { getGutenbergBook, getIaBook } from "@/lib/books";
 
 export const runtime = "nodejs";
 
 // Berkas EPUB Gutenberg disajikan same-origin: gutendex/gutenberg.org tidak
 // mengirim header CORS, jadi epub.js di browser tidak bisa mengambilnya langsung.
 export async function GET(request: Request) {
-  const id = new URL(request.url).searchParams.get("id") ?? "";
-  if (!/^\d+$/.test(id)) {
+  const searchParams = new URL(request.url).searchParams;
+  const id = searchParams.get("id") ?? "";
+  const isIa = searchParams.get("provider") === "ia";
+  const validId = isIa ? /^[A-Za-z0-9_-]{3,120}$/.test(id) : /^\d+$/.test(id);
+  if (!validId) {
     return Response.json({ error: "ID buku tidak valid" }, { status: 400 });
   }
-  const book = await getGutenbergBook(id);
+  const book = isIa ? await getIaBook(id) : await getGutenbergBook(id);
   if (!book?.epubUrl) {
     return Response.json({ error: "Buku tidak ditemukan" }, { status: 404 });
   }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { isStorageConfigured, safeKey, signedUrl } from "@/lib/storage";
-import { getGutenbergBook } from "@/lib/books";
+import { getGutenbergBook, getIaBook } from "@/lib/books";
 import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookReader } from "@/components/media/book-reader";
 import { TrackForm } from "@/components/media/track-form";
@@ -21,17 +21,25 @@ export default async function LibraryBookPage({
   const gutenbergId =
     params.provider === "gutenberg" && /^\d+$/.test(params.id ?? "") ? (params.id as string) : null;
   const gutenbergBook = gutenbergId ? await getGutenbergBook(gutenbergId) : null;
-  const title = params.title ?? gutenbergBook?.title ?? "Buku";
+  const iaBook =
+    params.provider === "ia" && params.id ? await getIaBook(params.id) : null;
+  const title = params.title ?? gutenbergBook?.title ?? iaBook?.title ?? "Buku";
 
   let url: string | null = null;
-  if (gutenbergBook?.epubUrl) {
+  if (iaBook?.epubUrl) {
+    url = `/api/books/file?provider=ia&id=${iaBook.id}`;
+  } else if (gutenbergBook?.epubUrl) {
     url = `/api/books/file?id=${gutenbergBook.id}`;
   } else if (key && isStorageConfigured()) {
     url = await signedUrl(key);
   }
-  const effectiveProvider = gutenbergBook?.epubUrl ? "gutenberg" : "local";
-  const effectiveProviderId = gutenbergBook?.epubUrl ? gutenbergBook.id : key;
-  const effectiveImage = gutenbergBook?.epubUrl ? gutenbergBook.image : null;
+  const effectiveProvider = iaBook?.epubUrl ? "ia" : gutenbergBook?.epubUrl ? "gutenberg" : "local";
+  const effectiveProviderId = iaBook?.epubUrl
+    ? iaBook.id
+    : gutenbergBook?.epubUrl
+      ? gutenbergBook.id
+      : key;
+  const effectiveImage = iaBook?.epubUrl ? iaBook.image : gutenbergBook?.epubUrl ? gutenbergBook.image : null;
 
   return (
     <>
