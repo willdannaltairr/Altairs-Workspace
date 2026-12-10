@@ -6,6 +6,7 @@ import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookUpload } from "@/components/media/book-upload";
 import { MusicPlayer } from "@/components/media/music-player";
 import { searchMusicTracks } from "@/lib/music";
+import { searchGutenbergBooks } from "@/lib/books";
 
 export const metadata = { title: "Library" };
 export const dynamic = "force-dynamic";
@@ -29,13 +30,15 @@ export default async function LibraryPage({
   const t = await getTranslations("media");
   const params = await searchParams;
   const isMusic = params.kind === "music";
-  const kind: MediaKind = !isMusic && (KINDS as string[]).includes(params.kind ?? "") ? (params.kind as MediaKind) : "anime";
+  const isBook = params.kind === "book";
+  const kind: MediaKind = !isMusic && !isBook && (KINDS as string[]).includes(params.kind ?? "") ? (params.kind as MediaKind) : "anime";
   const q = (params.q ?? "").trim();
 
   const shelfPromise = getShelf();
-  const [searchRes, musicTracks, shelfRes] = await Promise.all([
-    q && !isMusic ? searchMedia(kind, q) : Promise.resolve(null),
+  const [searchRes, musicTracks, books, shelfRes] = await Promise.all([
+    q && !isMusic && !isBook ? searchMedia(kind, q) : Promise.resolve(null),
     isMusic ? searchMusicTracks(q) : Promise.resolve(null),
+    isBook && q ? searchGutenbergBooks(q) : Promise.resolve([]),
     shelfPromise,
   ]);
   const shelf = shelfRes.state === "ready" ? shelfRes.data : [];
@@ -90,11 +93,12 @@ export default async function LibraryPage({
 
       <Panel title={t("searchTitle")}>
         <form className="lib-search" action="/library" method="get" role="search">
-          <select name="kind" className="field lib-kind" defaultValue={isMusic ? "music" : kind} aria-label={t("kind")}>
+          <select name="kind" className="field lib-kind" defaultValue={isMusic ? "music" : isBook ? "book" : kind} aria-label={t("kind")}>
             {KINDS.map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
             <option value="music">{t("music")}</option>
+            <option value="book">book</option>
           </select>
           <input name="q" className="field lib-q" defaultValue={q} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} />
           <button type="submit" className="btn btn-primary lib-btn">
@@ -102,7 +106,30 @@ export default async function LibraryPage({
           </button>
         </form>
 
-        {isMusic ? (
+        {isBook ? (
+          books.length > 0 ? (
+            <ul className="result-grid">
+              {books.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/library/book?provider=gutenberg&id=${b.id}&title=${encodeURIComponent(b.title)}`} className="result-card">
+                    {b.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={b.image} alt="" className="result-image" loading="lazy" />
+                    ) : (
+                      <span className="result-image result-noimg" aria-hidden="true">▶</span>
+                    )}
+                    <span className="result-title">{b.title}</span>
+                    <span className="muted result-provider">{b.author ?? "gutenberg"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : q ? (
+            <EmptyLine>{t("noResults")}</EmptyLine>
+          ) : (
+            <p className="muted lib-hint">{t("searchHint")}</p>
+          )
+        ) : isMusic ? (
           musicTracks && musicTracks.length > 0 ? (
             <>
               <p className="eyebrow music-panel-label">{q ? t("searchTitle") : t("musicTrending")}</p>
