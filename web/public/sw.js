@@ -1,7 +1,7 @@
 /* Altair's Workspace — service worker manual (Fase 7).
    Strategi: navigasi network-first (fallback cache → halaman login
    ter-cache), aset _next cache-first, API selalu jaringan. */
-const CACHE = "altair-v1";
+const CACHE = "altair-v2";
 const PRECACHE = ["/login", "/icon.svg", "/manifest.webmanifest", "/robots.txt"];
 
 self.addEventListener("install", (event) => {
@@ -29,17 +29,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigasi halaman: jaringan dulu, lalu cache, lalu login ter-cache.
+  // Navigasi halaman: jaringan dulu, lalu cache halaman itu, lalu login ter-cache.
+  // Hanya respons /login yang disimpan sebagai fallback — menyimpan semua
+  // halaman di kunci "/login" membuat halaman terakhir selalu hidup kembali
+  // saat jaringan/server bermasalah (terlihat seperti navigasi macet).
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put("/login", copy)).catch(() => undefined);
+          if (url.pathname === "/login" && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put("/login", copy)).catch(() => undefined);
+          }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match("/login");
+          const cached = (await caches.match(request)) ?? (await caches.match("/login"));
           return cached ?? Response.error();
         }),
     );
