@@ -19,6 +19,7 @@ import {
   type SearchPayload,
 } from "./providers.js";
 import { checkBearer, signUrl, verifyToken } from "./sign.js";
+import { getMusicAudio, searchMusic } from "./music.js";
 
 const ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:3000";
 
@@ -295,6 +296,29 @@ app.get("/proxy", async (req, res) => {
     Readable.fromWeb(upstream.body as never).pipe(res);
   } catch (error) {
     res.status(502).json({ error: messageOf(error) });
+  }
+});
+
+app.get("/music/search", requireToken, async (req, res) => {
+  const query = q(req, "q").trim();
+  if (!query) {
+    res.status(400).json({ error: "Parameter q wajib" });
+    return;
+  }
+  try {
+    const results = await searchMusic(query);
+    res.json({ provider: "ytmusic", results });
+  } catch (error) {
+    res.status(502).json({ error: messageOf(error), provider: "ytmusic" });
+  }
+});
+
+app.get("/music/stream/:id", requireToken, async (req, res) => {
+  try {
+    const audio = await getMusicAudio(param(req, "id"));
+    res.json({ provider: "ytmusic", url: audio.url, mime: audio.mime });
+  } catch (error) {
+    res.status(502).json({ error: messageOf(error), provider: "ytmusic" });
   }
 });
 
