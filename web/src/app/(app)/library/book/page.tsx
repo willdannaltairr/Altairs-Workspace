@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { isStorageConfigured, safeKey, signedUrl } from "@/lib/storage";
+import { getGutenbergBook } from "@/lib/books";
 import { Panel, EmptyLine } from "@/components/dashboard/widgets";
 import { BookReader } from "@/components/media/book-reader";
 import { TrackForm } from "@/components/media/track-form";
@@ -11,29 +12,37 @@ export const dynamic = "force-dynamic";
 export default async function LibraryBookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ key?: string; title?: string; ext?: string }>;
+  searchParams: Promise<{ key?: string; title?: string; ext?: string; provider?: string; id?: string }>;
 }) {
   const t = await getTranslations("media");
   const params = await searchParams;
   const key = safeKey(params.key ?? "");
   const ext = params.ext === "pdf" ? "pdf" : "epub";
-  const title = params.title ?? "Buku";
+  const gutenbergId =
+    params.provider === "gutenberg" && /^\d+$/.test(params.id ?? "") ? (params.id as string) : null;
+  const gutenbergBook = gutenbergId ? await getGutenbergBook(gutenbergId) : null;
+  const title = params.title ?? gutenbergBook?.title ?? "Buku";
 
   let url: string | null = null;
-  if (key && isStorageConfigured()) {
+  if (gutenbergBook?.epubUrl) {
+    url = `/api/books/file?id=${gutenbergBook.id}`;
+  } else if (key && isStorageConfigured()) {
     url = await signedUrl(key);
   }
+  const effectiveProvider = gutenbergBook?.epubUrl ? "gutenberg" : "local";
+  const effectiveProviderId = gutenbergBook?.epubUrl ? gutenbergBook.id : key;
+  const effectiveImage = gutenbergBook?.epubUrl ? gutenbergBook.image : null;
 
   return (
     <>
       <Link href="/library" className="note-back"><ArrowLeft size={15} aria-hidden="true" /> {t("backToLibrary")}</Link>
       <header>
-        <p className="eyebrow">{ext.toUpperCase()} · local</p>
+        <p className="eyebrow">{ext.toUpperCase()} · {effectiveProvider}</p>
         <h1 className="book-title">{title}</h1>
         <style>{`.book-title { font-size: clamp(1.5rem, 3vw, 2.25rem); margin-top: var(--space-1); }`}</style>
       </header>
 
-      {!key ? (
+      {!effectiveProviderId ? (
         <Panel title={t("detailTitle")}><EmptyLine>{t("invalidMsg")}</EmptyLine></Panel>
       ) : !url ? (
         <Panel title={t("detailTitle")}><p className="muted book-notice" role="status">{t("storageNotConfigured")}</p></Panel>
@@ -42,9 +51,9 @@ export default async function LibraryBookPage({
           <BookReader
             url={url}
             ext={ext}
-            track={{ type: "book", provider: "local", providerId: key, title, image: null, unit: null }}
+            track={{ type: "book", provider: effectiveProvider, providerId: effectiveProviderId, title, image: effectiveImage, unit: null }}
           />
-          <TrackForm type="book" provider="local" providerId={key} title={title} image={null} unit={null} />
+          <TrackForm type="book" provider={effectiveProvider} providerId={effectiveProviderId} title={title} image={effectiveImage} unit={null} />
         </>
       )}
 
