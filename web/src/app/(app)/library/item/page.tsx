@@ -8,6 +8,8 @@ import { MangaReader } from "@/components/media/manga-reader";
 import { TrackForm } from "@/components/media/track-form";
 
 export const dynamic = "force-dynamic";
+// Detail TMDB untuk serial bisa memuat banyak season; beri waktu lebih.
+export const maxDuration = 30;
 
 const KINDS = ["anime", "manga", "movie", "tv"] as const;
 
