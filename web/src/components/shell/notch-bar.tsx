@@ -172,7 +172,7 @@ export function NotchBar() {
           transform: translateX(-50%);
           z-index: 35;
           display: flex;
-          flex-wrap: wrap;
+          flex-wrap: nowrap;
           justify-content: center;
           align-items: center;
           gap: var(--space-2) var(--space-3);
@@ -222,7 +222,13 @@ export function NotchBar() {
         .notch-btn:hover { background: var(--surface-2); color: var(--fg); }
         .notch-dismiss { margin-left: var(--space-1); }
         @media (max-width: 640px) {
-          .notch-value { max-width: 110px; }
+          /* Satu baris di mobile: label disembunyikan dan item musik dilepas
+             agar pill tidak membungkus jadi 3 baris dan menutupi judul halaman.
+             Judul lengkap tetap di tooltip (atribut title). */
+          .notch { max-width: 96vw; }
+          .notch-label { display: none; }
+          .notch a[href="/library"] { display: none; }
+          .notch-value { max-width: 34vw; }
           .notch-sep { display: none; }
         }
       `}</style>
