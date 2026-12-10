@@ -139,7 +139,7 @@ export function Sidebar() {
             top: 0;
             padding: var(--space-6) var(--space-4);
             border-right: 1px solid var(--border);
-            background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+            background: var(--surface);
             overflow: hidden;
           }
         }
@@ -198,11 +198,12 @@ export function Sidebar() {
           display: flex;
           align-items: center;
           gap: var(--space-3);
-          min-height: 38px;
+          min-height: 36px;
           padding: 0 var(--space-2);
+          border: 1px solid transparent;
           border-radius: 8px;
           color: var(--muted);
-          font-size: var(--text-sm);
+          font-size: 0.8125rem;
           text-decoration: none;
           transition: background-color var(--duration-control) var(--ease-out),
             color var(--duration-control) var(--ease-out);
@@ -212,12 +213,13 @@ export function Sidebar() {
           color: var(--fg);
         }
         .nav-link-active {
-          background: color-mix(in srgb, var(--accent) 14%, transparent);
+          background: var(--surface-2);
+          border-color: var(--border);
           color: var(--fg);
-          font-weight: 600;
+          font-weight: 500;
         }
         .nav-link-active svg {
-          color: var(--accent);
+          color: var(--fg);
         }
       `}</style>
     </aside>

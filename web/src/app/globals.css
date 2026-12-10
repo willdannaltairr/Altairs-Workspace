@@ -55,46 +55,46 @@
    Taste: Minimal Noir (default)
    -------------------------------------------------------------------------- */
 [data-taste="noir"][data-mode="dark"] {
-  --bg: #0b0b0c;
-  --surface: #121214;
-  --surface-2: #19191c;
-  --fg: #f2efe9;
-  --muted: #a8a29a;
-  --border: #2a2a2e;
-  --accent: #e0b15c;
-  --on-accent: #0b0b0c;
-  --accent-2: #8fa596;
-  --ring: #e0b15c;
-  --success: #8fbf7f;
-  --warning: #e0b15c;
-  --danger: #e08573;
-  --font-display: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+  --bg: #0e0e10;
+  --surface: #161618;
+  --surface-2: #1f1f23;
+  --fg: #f4f4f5;
+  --muted: #a1a1aa;
+  --border: #2b2b31;
+  --accent: #818cf8;
+  --on-accent: #14142b;
+  --accent-2: #34d399;
+  --ring: #818cf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --font-display: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
   --font-body: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
-  --radius-card: 18px;
-  --radius-control: 10px;
-  --grain-opacity: 0.035;
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --grain-opacity: 0.015;
   --texture: var(--grain);
 }
 
 [data-taste="noir"][data-mode="light"] {
-  --bg: #f6f3ec;
-  --surface: #fdfbf6;
-  --surface-2: #efe9dd;
-  --fg: #1b1915;
-  --muted: #6a645a;
-  --border: #ddd5c6;
-  --accent: #8b611c;
+  --bg: #ffffff;
+  --surface: #f7f7f5;
+  --surface-2: #efefed;
+  --fg: #171717;
+  --muted: #6b6b66;
+  --border: #e2e2df;
+  --accent: #4f46e5;
   --on-accent: #ffffff;
-  --accent-2: #46685a;
-  --ring: #8b611c;
-  --success: #3f6b3a;
-  --warning: #8b611c;
-  --danger: #a8442f;
-  --font-display: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+  --accent-2: #0f766e;
+  --ring: #4f46e5;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --font-display: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
   --font-body: var(--font-inter), var(--font-noto-jp), system-ui, -apple-system, sans-serif;
-  --radius-card: 18px;
-  --radius-control: 10px;
-  --grain-opacity: 0.05;
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --grain-opacity: 0.02;
   --texture: var(--grain);
 }
 

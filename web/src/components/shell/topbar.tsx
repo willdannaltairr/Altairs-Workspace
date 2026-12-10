@@ -168,7 +168,7 @@ export function Topbar() {
           background: var(--surface);
           color: var(--muted);
           border: 1px solid var(--border);
-          border-radius: 999px;
+          border-radius: 8px;
           font-size: var(--text-sm);
           cursor: pointer;
           transition: border-color var(--duration-control) var(--ease-out);
@@ -204,9 +204,9 @@ export function Topbar() {
           place-items: center;
           width: 38px;
           height: 38px;
-          border-radius: 10px;
-          border: 1px solid transparent;
-          background: transparent;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: var(--surface);
           color: var(--muted);
           cursor: pointer;
           transition: background-color var(--duration-control) var(--ease-out),
@@ -290,6 +290,9 @@ export function Topbar() {
         @media (min-width: 1024px) {
           .topbar {
             padding: var(--space-3) var(--space-8);
+          }
+          .topbar-search {
+            width: 320px;
           }
         }
       `}</style>
