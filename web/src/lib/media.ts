@@ -69,7 +69,7 @@ export async function searchMedia(kind: MediaKind, q: string, provider?: string)
   // jelas; fallback ke provider Consumet terbukti mati dari IP server dan
   // hanya menghasilkan timeout 25 detik.
   if ((kind === "movie" || kind === "tv" || kind === "anime") && (!provider || provider === "tmdb")) {
-    const tmdb = await searchTmdb(kind === "movie" ? "movie" : "tv", q);
+    const tmdb = await searchTmdb(kind, q);
     if (tmdb) return tmdb;
     return { configured: false, error: "TMDB_API_KEY belum dikonfigurasi di server. Pencarian film/serial/anime membutuhkan TMDB." };
   }
