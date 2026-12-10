@@ -120,7 +120,6 @@ export default async function LibraryItemPage({
                       className="embed-frame"
                       src={embedUrl}
                       title={selected.title}
-                      sandbox="allow-scripts allow-same-origin allow-presentation"
                       allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                       allowFullScreen
                       loading="lazy"
