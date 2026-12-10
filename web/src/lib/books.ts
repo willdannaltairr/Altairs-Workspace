@@ -52,11 +52,12 @@ type GutendexData = RawBook | { results?: RawBook[] } | null;
 
 async function gutendexAttempt(
   path: string,
+  timeoutMs = 10_000,
 ): Promise<{ data: GutendexData; error: string | null }> {
   try {
     const res = await fetch(`https://gutendex.com${path}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { Accept: "application/json", "User-Agent": "AltairsWorkspace/0.1 (personal library)" },
     });
     if (!res.ok) return { data: null, error: `Gutendex menjawab ${res.status}` };
@@ -74,27 +75,65 @@ async function gutendexGetDetailed(
   return gutendexAttempt(path);
 }
 
+const searchCache = new Map<string, { books: GutenbergBook[]; at: number }>();
+const SEARCH_CACHE_TTL = 10 * 60_000;
+// Kueri cadangan IA untuk daftar default (tanpa kata kunci). Terbukti
+// menghasilkan EPUB publik dari OpenLibrary/IA, dipakai hanya bila daftar
+// default Gutendex gagal — membuka kategori buku harus tetap ada isinya.
+const DEFAULT_IA_QUERY = "meditations marcus aurelius";
+
 export async function searchGutenbergBooksDetailed(q: string): Promise<{
   books: GutenbergBook[];
   error: string | null;
 }> {
   const query = q.trim();
+  const cacheKey = query.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < SEARCH_CACHE_TTL) {
+    return { books: cached.books, error: null };
+  }
   // Tanpa kata kunci tampilkan daftar default Gutendex, bukan halaman kosong:
   // pengguna membuka kategori buku harus langsung melihat buku.
   const path = query ? `/books/?search=${encodeURIComponent(query)}` : "/books/";
-  // Pencarian berkata kunci: satu percobaan Gutendex cukup — bila gagal atau
-  // kosong, langsung fallback ke Open Library/IA (lebih hemat waktu fungsi).
-  const gut = query ? await gutendexAttempt(path) : await gutendexGetDetailed(path);
-  const rows = Array.isArray((gut.data as { results?: RawBook[] })?.results)
-    ? ((gut.data as { results: RawBook[] }).results)
-    : [];
-  const books = rows
-    .map(mapBook)
-    .filter((b): b is GutenbergBook => b !== null && b.epubUrl !== null);
-  if (books.length > 0) return { books, error: null };
-  const iaBooks = await searchIaBooks(query);
-  if (iaBooks.length > 0) return { books: iaBooks, error: null };
-  return { books: [], error: gut.error };
+  let gutError: string | null = null;
+  const gutPromise = (async (): Promise<GutenbergBook[]> => {
+    // Percobaan pencarian dibatasi 6 dtk: endpoint search Gutendex terukur
+    // menggantung/503 berulang akhir-akhir ini, jangan bakar anggaran waktu.
+    const gut = query ? await gutendexAttempt(path, 6_000) : await gutendexGetDetailed(path);
+    gutError = gut.error;
+    const rows = Array.isArray((gut.data as { results?: RawBook[] })?.results)
+      ? ((gut.data as { results: RawBook[] }).results)
+      : [];
+    return rows
+      .map(mapBook)
+      .filter((b): b is GutenbergBook => b !== null && b.epubUrl !== null);
+  })();
+  const iaPromise = searchIaBooks(query || DEFAULT_IA_QUERY);
+  // Gutendex dan IA/OpenLibrary berjalan paralel — siapa pun yang pertama
+  // menghasilkan buku menang. Rantai sekuensial lama membakar timeout
+  // Gutendex dulu baru fallback (plafon total 34 dtk > maxDuration fungsi),
+  // padahal OpenLibrary+IA terukur menjawab dalam ~1-2 dtk.
+  const books = await new Promise<GutenbergBook[]>((resolve) => {
+    let pending = 2;
+    let settled = false;
+    const settle = (result: GutenbergBook[]) => {
+      if (settled) return;
+      if (result.length > 0) {
+        settled = true;
+        resolve(result);
+      } else if (--pending === 0) {
+        settled = true;
+        resolve([]);
+      }
+    };
+    gutPromise.then(settle, () => settle([]));
+    iaPromise.then(settle, () => settle([]));
+  });
+  if (books.length > 0) {
+    searchCache.set(cacheKey, { books, at: Date.now() });
+    return { books, error: null };
+  }
+  return { books: [], error: gutError };
 }
 
 export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> {
@@ -204,7 +243,7 @@ export async function getIaBook(
   if (!/^[A-Za-z0-9_-]{3,120}$/.test(id)) return null;
   const body = (await fetchJsonOrNull(
     `https://archive.org/metadata/${encodeURIComponent(id)}`,
-    12_000,
+    10_000,
   )) as IaMetadata | null;
   if (!body) return null;
   const files = (body.files ?? []).filter(
@@ -244,7 +283,7 @@ export async function searchIaBooks(q: string): Promise<GutenbergBook[]> {
   if (!query) return [];
   const body = (await fetchJsonOrNull(
     `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,ia,cover_i`,
-    12_000,
+    8_000,
   )) as { docs?: IaSearchDoc[] } | null;
   const docs = (body?.docs ?? [])
     .filter((d) => Array.isArray(d.ia) && d.ia.length > 0)
