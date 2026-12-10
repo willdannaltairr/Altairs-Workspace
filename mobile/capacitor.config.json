@@ -3,13 +3,13 @@
   "appName": "Altair's Workspace",
   "webDir": "www",
   "server": {
-    "url": "http://localhost:3000",
-    "cleartext": true
+    "url": "https://altairs-workspace.vercel.app",
+    "cleartext": false
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#e0b15c"
+      "iconColor": "#818cf8"
     }
   }
 }
