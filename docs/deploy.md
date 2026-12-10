@@ -27,6 +27,12 @@ push → mobile.
 > berlaku untuk deployment berikutnya — karena itu tahap terakhir selalu
 > deploy ulang. Bila `NEXT_PUBLIC_APP_URL` lokal masih localhost, skrip
 > otomatis deploy dua kali dan mengisi env itu dari URL produksi pertama.
+>
+> **Status produksi saat ini:** alias `https://altairs-workspace.vercel.app` Ready
+> dan terbuka langsung. Deployment Protection SSO dimatikan
+> (`npx vercel project protection disable altairs-workspace --sso`) agar HP/PWA/Electron
+> tidak tertahan dinding login Vercel; gerbang utamanya tetap password aplikasi.
+> Link `…-git-main-…` adalah deployment Error lama sebelum perbaikan — pakai alias produksi.
 
 Cara manual (setara):
 2. Environment Variables produksi (nilai dari `web/.env.local`):
