@@ -67,8 +67,8 @@ function str(v: unknown): string {
 export async function searchMedia(kind: MediaKind, q: string, provider?: string): Promise<MediaFetch<SearchResultItem[]>> {
   // Film/serial: TMDB dulu (provider Consumet film mati dari IP server);
   // provider="tmdb" eksplisit juga selalu lewat TMDB.
-  if ((kind === "movie" || kind === "tv") && (provider === "tmdb" || !provider)) {
-    const tmdb = await searchTmdb(kind, q);
+  if ((kind === "movie" || kind === "tv" || kind === "anime") && (provider === "tmdb" || !provider)) {
+    const tmdb = await searchTmdb(kind === "movie" ? "movie" : "tv", q);
     if (tmdb) return tmdb;
     if (provider === "tmdb") return { configured: false, error: "TMDB belum dikonfigurasi (TMDB_API_KEY)." };
   }
@@ -95,8 +95,8 @@ export async function getMediaInfo(
   provider?: string,
   type?: string,
 ): Promise<MediaFetch<MediaInfo>> {
-  if (provider === "tmdb" && (kind === "movie" || kind === "tv")) {
-    const tmdb = await getTmdbInfo(kind, id);
+  if (provider === "tmdb" && (kind === "movie" || kind === "tv" || kind === "anime")) {
+    const tmdb = await getTmdbInfo(kind === "movie" ? "movie" : "tv", id);
     if (tmdb) return tmdb;
     return { configured: false, error: "Detail TMDB tidak ditemukan atau TMDB_API_KEY belum dikonfigurasi." };
   }

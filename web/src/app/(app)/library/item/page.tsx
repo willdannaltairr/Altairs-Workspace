@@ -54,18 +54,17 @@ export default async function LibraryItemPage({
     unit: selected?.number ?? null,
   };
 
-  // Film/serial dari TMDB diputar lewat embed multiembed (host embed yang
-  // terverifikasi memuat halaman pemutar; nextgencloudfabric menjawab 404).
-  // Mode tmdb memakai id TMDB langsung: ?video_id={tmdbId}&tmdb=1 (+s/e untuk serial).
-  const isTmdb = provider === "tmdb" && (kind === "movie" || kind === "tv");
+  // Film/serial/anime dari TMDB diputar lewat embed multiembed mode IMDb
+  // (terverifikasi memuat pemutar; mode tmdb bisa memetakan ke judul lain).
+  const isTmdb = provider === "tmdb" && (kind === "movie" || kind === "tv" || kind === "anime");
   let embedUrl: string | null = null;
-  if (isTmdb && selected) {
+  if (isTmdb && info?.imdbId && selected) {
     if (kind === "movie") {
-      embedUrl = `https://multiembed.mov/?video_id=${encodeURIComponent(id)}&tmdb=1`;
+      embedUrl = `https://multiembed.mov/?video_id=${info.imdbId}`;
     } else {
       const [season, ep] = selected.id.split(":");
       if (season && ep) {
-        embedUrl = `https://multiembed.mov/?video_id=${encodeURIComponent(id)}&tmdb=1&s=${season}&e=${ep}`;
+        embedUrl = `https://multiembed.mov/?video_id=${info.imdbId}&s=${season}&e=${ep}`;
       }
     }
   }
