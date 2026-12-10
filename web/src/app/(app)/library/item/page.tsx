@@ -28,7 +28,7 @@ export default async function LibraryItemPage({
   const selected = info?.episodes.find((e) => e.id === params.ep) ?? info?.episodes[0] ?? null;
 
   const sourcesRes =
-    info && selected && kind !== "manga"
+    info && selected && kind !== "manga" && provider !== "tmdb"
       ? await getMediaSources(kind, selected.id, {
           provider: provider || undefined,
           mediaId: kind === "anime" ? undefined : id,
@@ -53,6 +53,22 @@ export default async function LibraryItemPage({
     image: info?.image ?? null,
     unit: selected?.number ?? null,
   };
+
+  // Film/serial dari TMDB diputar lewat embed multiembed (host embed yang
+  // terverifikasi memuat halaman pemutar; nextgencloudfabric menjawab 404).
+  // Mode tmdb memakai id TMDB langsung: ?video_id={tmdbId}&tmdb=1 (+s/e untuk serial).
+  const isTmdb = provider === "tmdb" && (kind === "movie" || kind === "tv");
+  let embedUrl: string | null = null;
+  if (isTmdb && selected) {
+    if (kind === "movie") {
+      embedUrl = `https://multiembed.mov/?video_id=${encodeURIComponent(id)}&tmdb=1`;
+    } else {
+      const [season, ep] = selected.id.split(":");
+      if (season && ep) {
+        embedUrl = `https://multiembed.mov/?video_id=${encodeURIComponent(id)}&tmdb=1&s=${season}&e=${ep}`;
+      }
+    }
+  }
 
   return (
     <>
@@ -96,7 +112,23 @@ export default async function LibraryItemPage({
             </Panel>
           ) : (
             <Panel title={selected ? `${t("nowPlaying")} — ${selected.title}` : t("episodes")}>
-              {selected && sourcesRes?.configured ? (
+              {isTmdb ? (
+                selected && embedUrl ? (
+                  <>
+                    <iframe
+                      className="embed-frame"
+                      src={embedUrl}
+                      title={selected.title}
+                      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                    <style>{`.embed-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-card); background: #000; }`}</style>
+                  </>
+                ) : (
+                  <p className="muted item-notice" role="status">{t("noSources")}</p>
+                )
+              ) : selected && sourcesRes?.configured ? (
                 <VideoPlayer
                   sources={sourcesRes.data.sources}
                   subtitles={sourcesRes.data.subtitles.map((s) => ({
