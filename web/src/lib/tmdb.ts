@@ -54,3 +54,51 @@ export async function searchTmdb(kind: "movie" | "tv", q: string): Promise<Media
   };
 }
 
+function imdbIdOf(details: Record<string, unknown>): string | null {
+  const direct = str(details.imdb_id);
+  if (/^tt\d+$/.test(direct)) return direct;
+  const ext = details.external_ids as Record<string, unknown> | undefined;
+  const fromExt = str(ext?.imdb_id);
+  return /^tt\d+$/.test(fromExt) ? fromExt : null;
+}
+
+export async function getTmdbInfo(kind: "movie" | "tv", id: string): Promise<MediaFetch<MediaInfo> | null> {
+  if (!tmdbKey()) return null;
+  const details = await tmdbGet(`/${kind}/${encodeURIComponent(id)}?language=en-US&append_to_response=external_ids`);
+  if (!details) return null;
+  const title = str(details.title) || str(details.name) || id;
+  const image = poster(details.poster_path);
+  const description = str(details.overview) || null;
+  const imdbId = imdbIdOf(details);
+
+  if (kind === "movie") {
+    return {
+      configured: true,
+      data: { title, image, description, imdbId, episodes: [{ id: "1", title, number: 1 }] },
+    };
+  }
+
+  const seasons = (Array.isArray(details.seasons) ? (details.seasons as Array<Record<string, unknown>>) : [])
+    .map((s) => num(s.season_number))
+    .filter((n) => n >= 1)
+    .slice(0, 30);
+  const seasonDetails = await Promise.all(
+    seasons.map((n) => tmdbGet(`/tv/${encodeURIComponent(id)}/season/${n}?language=en-US`)),
+  );
+  const episodes: MediaInfo["episodes"] = [];
+  seasonDetails.forEach((season, idx) => {
+    const seasonNumber = seasons[idx] ?? 0;
+    const rows = (Array.isArray(season?.episodes) ? season.episodes : []) as Array<Record<string, unknown>>;
+    for (const ep of rows) {
+      const number = num(ep.episode_number);
+      if (!number) continue;
+      const name = str(ep.name);
+      episodes.push({
+        id: `${seasonNumber}:${number}`,
+        title: name ? `S${seasonNumber} E${number} — ${name}` : `S${seasonNumber} E${number}`,
+        number,
+      });
+    }
+  });
+  return { configured: true, data: { title, image, description, imdbId, episodes } };
+}
