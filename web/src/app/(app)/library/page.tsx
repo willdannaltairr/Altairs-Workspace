@@ -9,6 +9,8 @@ import { searchMusicTracks } from "@/lib/music";
 
 export const metadata = { title: "Library" };
 export const dynamic = "force-dynamic";
+// Pencarian bisa menunggu TMDB + database; beri fungsi waktu lebih dari default.
+export const maxDuration = 30;
 
 const KINDS: MediaKind[] = ["anime", "manga", "movie", "tv"];
 
@@ -30,13 +32,15 @@ export default async function LibraryPage({
   const kind: MediaKind = !isMusic && (KINDS as string[]).includes(params.kind ?? "") ? (params.kind as MediaKind) : "anime";
   const q = (params.q ?? "").trim();
 
-  const shelfRes = await getShelf();
+  const shelfPromise = getShelf();
+  const [searchRes, musicTracks, shelfRes] = await Promise.all([
+    q && !isMusic ? searchMedia(kind, q) : Promise.resolve(null),
+    isMusic ? searchMusicTracks(q) : Promise.resolve(null),
+    shelfPromise,
+  ]);
   const shelf = shelfRes.state === "ready" ? shelfRes.data : [];
   const continuing = shelf.filter((s) => s.status === "in_progress");
   const ownBooks = shelf.filter((s) => s.type === "book");
-
-  const searchRes = q && !isMusic ? await searchMedia(kind, q) : null;
-  const musicTracks = isMusic ? await searchMusicTracks(q) : null;
 
   return (
     <>
