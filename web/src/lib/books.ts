@@ -94,6 +94,47 @@ export async function searchGutenbergBooks(q: string): Promise<GutenbergBook[]> 
 export async function getGutenbergBook(id: string): Promise<GutenbergBook | null> {
   if (!/^\d+$/.test(id)) return null;
   const data = await gutendexGet(`/books/${id}`);
-  if (!data) return null;
-  return mapBook(data as RawBook);
+  const book = data ? mapBook(data as RawBook) : null;
+  if (book?.epubUrl) return book;
+  // Endpoint single-book Gutendex kadang >19 dtk (timeout kami 10 dtk/percobaan),
+  // sehingga buku bisa tampak "tidak ditemukan". Pola EPUB langsung Gutenberg
+  // untuk id numerik terverifikasi cepat (jawaban Range 206 berheader PK/ZIP).
+  const epubUrl = await resolveDirectEpubUrl(id);
+  if (!epubUrl) return book;
+  return { ...(book ?? { id, title: "", author: null, image: null }), epubUrl };
+}
+
+const directEpubCache = new Map<string, string>();
+
+async function resolveDirectEpubUrl(id: string): Promise<string | null> {
+  const cached = directEpubCache.get(id);
+  if (cached) return cached;
+  const candidates = [
+    `https://www.gutenberg.org/ebooks/${id}.epub3.images`,
+    `https://www.gutenberg.org/cache/epub/${id}/pg${id}.epub`,
+    `https://www.gutenberg.org/ebooks/${id}.epub.noimages`,
+  ];
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, {
+        headers: { Range: "bytes=0-3" },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if ((res.status === 200 || res.status === 206) && res.body) {
+        const reader = res.body.getReader();
+        const first = await reader.read();
+        const head = first.value
+          ? Buffer.from(first.value.subarray(0, 2)).toString("latin1")
+          : "";
+        await reader.cancel().catch(() => undefined);
+        if (head === "PK") {
+          directEpubCache.set(id, url);
+          return url;
+        }
+      }
+    } catch {
+      // Kandidat berikutnya dicoba.
+    }
+  }
+  return null;
 }
