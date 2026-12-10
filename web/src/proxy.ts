@@ -5,6 +5,9 @@ const PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
   "/api/keepalive",
+  // Handler memeriksa CRON_SECRET sendiri (Bearer Vercel Cron / header cron-job.org);
+  // tanpa ini proxy mengarahkan panggilan cron ke /login dan handler tak pernah tercapai.
+  "/api/cron/dispatch",
   "/manifest.webmanifest",
   "/icon.svg",
   "/robots.txt",
